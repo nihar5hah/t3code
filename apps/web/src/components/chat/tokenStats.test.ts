@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { EMPTY_TOKEN_STATS, cacheHitPercent, nextTokenStats } from "./tokenStats";
+import * as DateTime from "effect/DateTime";
+
+import { EMPTY_TOKEN_STATS, cacheHitPercent, finalStepSeconds, nextTokenStats } from "./tokenStats";
 
 const start = {
   inputTokens: 10_000,
@@ -76,6 +78,55 @@ describe("nextTokenStats", () => {
       });
     }
     expect(stats.tokensPerSecond).toBe(100);
+  });
+});
+
+describe("OpenCode final step", () => {
+  const at = (time: string) => DateTime.makeUnsafe(`2026-12-10T${time}Z`);
+  // A real OpenCode turn: three tools, then a final reply. OpenCode timed that call at 4.94 s.
+  const turn = { id: "turn-10", status: "completed", startedAt: at("14:20:06.525") };
+  const entries = (
+    [
+      ["assistant_message", "14:20:12.336"],
+      ["reasoning", "14:20:12.335"],
+      ["dynamic_tool", "14:20:12.857"],
+      ["dynamic_tool", "14:20:48.088"],
+      ["dynamic_tool", "14:20:52.906"],
+      ["reasoning", "14:20:57.700"],
+      ["assistant_message", "14:20:57.823"],
+    ] as const
+  ).map(([type, time]) => ({
+    item: { type: type as string, providerTurnId: "turn-10", completedAt: at(time) },
+  }));
+  const finalUsage = {
+    inputTokens: 281_734,
+    cachedInputTokens: 279_412,
+    outputTokens: 293,
+    reasoningOutputTokens: 136,
+    updatedAt: "2026-12-10T14:20:57.968Z",
+  };
+
+  it("times the final call from the last tool to the final reply", () => {
+    // A checkpoint after the reply and another turn's items are ignored.
+    const others = [
+      { item: { type: "checkpoint", providerTurnId: null, completedAt: at("14:20:58.026") } },
+      { item: { type: "dynamic_tool", providerTurnId: "turn-9", completedAt: at("14:20:55.000") } },
+    ];
+    expect(finalStepSeconds(turn, [...entries, ...others])).toBeCloseTo(4.917, 3);
+    expect(finalStepSeconds({ ...turn, status: "running" }, entries)).toBeNull();
+  });
+
+  it("uses the turn start when the turn ran no tools", () => {
+    const replyOnly = entries.filter(({ item }) => item.type === "assistant_message").slice(1);
+    expect(finalStepSeconds(turn, replyOnly)).toBeCloseTo(51.298, 3);
+  });
+
+  it("counts output and reasoning once per sample", () => {
+    const seconds = finalStepSeconds(turn, entries);
+    const once = nextTokenStats(EMPTY_TOKEN_STATS, finalUsage, seconds);
+    expect(once.tokensPerSecond).toBeCloseTo(429 / 4.917, 3);
+    // Seeing the same sample again does not add a second call.
+    expect(nextTokenStats(once, finalUsage, seconds).recent).toHaveLength(1);
   });
 });
 
