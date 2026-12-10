@@ -215,7 +215,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
     if (target === "effort") {
       popupRef.current
         ?.querySelector<HTMLElement>(
-          "[data-model-picker-effort] input, [data-model-picker-footer] button",
+          "[data-model-picker-effort] input:enabled, [data-model-picker-footer] button:enabled",
         )
         ?.focus({ preventScroll: true });
       return;
