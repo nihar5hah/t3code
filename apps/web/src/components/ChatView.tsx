@@ -265,7 +265,7 @@ import {
   useThreadHandoffBannerItem,
 } from "./chat/ThreadHandoffBanner";
 import { BranchToolbar, type BranchToolbarHandle } from "./BranchToolbar";
-import { finalStepSeconds, useTokenStats } from "./chat/tokenStats";
+import { finalStepFor, latestTurnTotals, useTokenStats } from "./chat/tokenStats";
 import { ComposerContextPermissions } from "./ComposerContextPermissions";
 import { makeWorkspaceFileDropHandlers } from "./chat/workspaceFileDrop";
 import { isEditableFocused } from "../lib/editableFocus";
@@ -1265,15 +1265,14 @@ export default function ChatView(props: ChatViewProps) {
   const tokenStats = useTokenStats(
     activeThreadLiveTokenUsage,
     activeThreadKey,
-    // OpenCode reports usage once per turn, so its speed comes from timing the final step.
-    activeProviderThread?.driver === "opencode"
-      ? finalStepSeconds(
-          serverProjection?.providerTurns.find(
-            (turn) => turn.tokenUsage === activeThreadLiveTokenUsage,
-          ),
-          serverVisibleTurnItems ?? [],
-        )
-      : null,
+    finalStepFor(
+      activeProviderThread?.driver,
+      serverProjection?.providerTurns.find(
+        (turn) => turn.tokenUsage === activeThreadLiveTokenUsage,
+      ),
+      serverVisibleTurnItems ?? [],
+    ),
+    latestTurnTotals(serverProjection?.providerTurns ?? [], activeProviderThread?.id),
   );
   const activeEnvironmentServerBrowser = useEnvironmentSupportsServerBrowser(
     activeThreadRef?.environmentId ?? null,

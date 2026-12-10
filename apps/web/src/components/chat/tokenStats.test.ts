@@ -2,7 +2,14 @@ import { describe, expect, it } from "vite-plus/test";
 
 import * as DateTime from "effect/DateTime";
 
-import { EMPTY_TOKEN_STATS, cacheHitPercent, finalStepSeconds, nextTokenStats } from "./tokenStats";
+import {
+  EMPTY_TOKEN_STATS,
+  cacheHitPercent,
+  finalStepFor,
+  finalStepSeconds,
+  latestTurnTotals,
+  nextTokenStats,
+} from "./tokenStats";
 
 const start = {
   inputTokens: 10_000,
@@ -122,11 +129,23 @@ describe("OpenCode final step", () => {
   });
 
   it("counts output and reasoning once per sample", () => {
-    const seconds = finalStepSeconds(turn, entries);
-    const once = nextTokenStats(EMPTY_TOKEN_STATS, finalUsage, seconds);
+    const step = finalStepFor("opencode", turn, entries);
+    const once = nextTokenStats(EMPTY_TOKEN_STATS, finalUsage, step);
     expect(once.tokensPerSecond).toBeCloseTo(429 / 4.917, 3);
     // Seeing the same sample again does not add a second call.
-    expect(nextTokenStats(once, finalUsage, seconds).recent).toHaveLength(1);
+    expect(nextTokenStats(once, finalUsage, step).recent).toHaveLength(1);
+  });
+
+  it("does not add Codex reasoning, which its output already includes", () => {
+    const step = finalStepFor("codex", turn, entries);
+    expect(nextTokenStats(EMPTY_TOKEN_STATS, finalUsage, step).tokensPerSecond).toBeCloseTo(
+      293 / 4.917,
+      3,
+    );
+  });
+
+  it("leaves Claude to its own start and end samples", () => {
+    expect(finalStepFor("claudeAgent", turn, entries)).toBeNull();
   });
 });
 
@@ -135,5 +154,45 @@ describe("cacheHitPercent", () => {
     expect(cacheHitPercent(start)).toBe(90);
     expect(cacheHitPercent({ ...start, inputTokens: 0 })).toBeNull();
     expect(cacheHitPercent(null)).toBeNull();
+  });
+});
+
+describe("latestTurnTotals", () => {
+  const at = (time: string) => DateTime.makeUnsafe(`2026-12-11T${time}Z`);
+  // Real Antigravity turn totals: it reports usage per turn, not per model call.
+  const turns = [
+    {
+      providerThreadId: "ag",
+      completedAt: at("12:19:32"),
+      turnTokenUsage: {
+        usageStatus: "complete",
+        inputTokens: 2_538_242,
+        cachedInputTokens: 2_445_516,
+      },
+    },
+    {
+      providerThreadId: "ag",
+      completedAt: at("12:40:16"),
+      turnTokenUsage: {
+        usageStatus: "complete",
+        inputTokens: 1_664_015,
+        cachedInputTokens: 1_638_002,
+      },
+    },
+    {
+      providerThreadId: "ag",
+      completedAt: at("12:50:00"),
+      turnTokenUsage: { usageStatus: "unavailable" },
+    },
+    {
+      providerThreadId: "other",
+      completedAt: at("13:00:00"),
+      turnTokenUsage: { usageStatus: "complete", inputTokens: 10, cachedInputTokens: 0 },
+    },
+  ];
+
+  it("takes the provider thread's latest turn that has totals", () => {
+    expect(cacheHitPercent(latestTurnTotals(turns, "ag"))).toBeCloseTo(98.437, 2);
+    expect(latestTurnTotals(turns, "missing")).toBeNull();
   });
 });
