@@ -7,15 +7,12 @@ import {
 } from "@t3tools/contracts";
 import { createModelCapabilities } from "@t3tools/shared/model";
 import { useState } from "react";
-import { createPortal } from "react-dom";
 import { expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import "~/index.css";
 
-import { act, render } from "../../../test/render";
-import { OwnerWindowContext } from "../../lib/ownerWindow";
-import { PortalContainerContext } from "../ui/portal-container";
+import { render } from "../../../test/render";
 import {
   ComposerEffortSection,
   ComposerPickerFooter,
@@ -116,10 +113,9 @@ function traitsInput(
   catalog: ReadonlyArray<ServerProviderModel>,
   modelOptions: ReadonlyArray<ProviderOptionSelection>,
   onModelOptionsChange: (next: ReadonlyArray<ProviderOptionSelection> | undefined) => void,
-  provider = "acpRegistry",
 ): TraitsSelectionInput {
   return {
-    provider: ProviderDriverKind.make(provider),
+    provider: ProviderDriverKind.make("acpRegistry"),
     instanceId: ProviderInstanceId.make("devin"),
     models: catalog,
     model: "fusion",
@@ -128,15 +124,10 @@ function traitsInput(
   };
 }
 
-function Picker(props: { catalog?: ReadonlyArray<ServerProviderModel>; provider?: string }) {
+function Picker(props: { catalog?: ReadonlyArray<ServerProviderModel> }) {
   const [options, setOptions] = useState<ReadonlyArray<ProviderOptionSelection>>([]);
   const [mode, setMode] = useState<RuntimeMode>("full-access");
-  const traits = traitsInput(
-    props.catalog ?? models,
-    options,
-    (next) => setOptions(next ?? []),
-    props.provider,
-  );
+  const traits = traitsInput(props.catalog ?? models, options, (next) => setOptions(next ?? []));
   return (
     <>
       <ComposerEffortSection traits={traits} />
@@ -158,21 +149,11 @@ it("puts an agent's reasoning on the slider and its other options in the footer"
   await expect.element(status).toHaveTextContent("");
 
   const slider = screen.getByRole("slider", { name: "Thinking" });
-  expect(screen.container.querySelector("[data-effort-track]")).toBeNull();
   await expect.element(slider).toHaveAttribute("aria-valuetext", "Medium");
-  const knob = slider.element().parentElement!;
-  const knobBox = knob.getBoundingClientRect();
-  const trackBox = knob.parentElement!.parentElement!.getBoundingClientRect();
-  expect(knobBox.top + knobBox.height / 2).toBeCloseTo(trackBox.top + trackBox.height / 2, 0);
+  await expect.element(slider).toHaveAttribute("max", "2");
   await userEvent.tab();
   await expect.element(slider).toHaveFocus();
   await userEvent.keyboard("{ArrowRight}");
-  await expect.element(slider).toHaveAttribute("aria-valuetext", "High");
-  await userEvent.keyboard("{ArrowRight}");
-  await expect.element(slider).toHaveAttribute("aria-valuetext", "High");
-  await userEvent.keyboard("{Home}");
-  await expect.element(slider).toHaveAttribute("aria-valuetext", "Low");
-  await userEvent.keyboard("{End}");
   await expect.element(slider).toHaveAttribute("aria-valuetext", "High");
   await userEvent.click(screen.getByRole("button", { name: "Low" }));
   await expect.element(slider).toHaveAttribute("aria-valuetext", "Low");
@@ -194,56 +175,6 @@ it("puts an agent's reasoning on the slider and its other options in the footer"
   await expect.element(page.getByRole("menuitemradio")).not.toBeInTheDocument();
 });
 
-it.each(["codex", "claudeAgent"])("keeps %s effort and Fast independent", async (driver) => {
-  const codex = driver === "codex";
-  const end = codex ? "persistent" : "max";
-  const optionDescriptors = [
-    {
-      type: "select" as const,
-      id: codex ? "reasoningEffort" : "effort",
-      label: "Reasoning",
-      currentValue: "medium",
-      options: ["medium", "high", end].map((id) => ({ id, label: id })),
-    },
-    codex
-      ? codexModels[0]!.capabilities!.optionDescriptors!.find((d) => d.id === "serviceTier")!
-      : { type: "boolean" as const, id: "fastMode", label: "Fast", currentValue: true },
-  ];
-  const catalog = [{ ...models[0]!, capabilities: createModelCapabilities({ optionDescriptors }) }];
-  await using screen = await render(<Picker catalog={catalog} provider={driver} />, {
-    router: false,
-  }); // no routes involved
-  const track = () => screen.container.querySelector(`[data-effort-track="${driver}"]`);
-  expect(track()?.getAttribute("data-speed")).toBe("fast");
-  expect(track()?.querySelector("[data-effort-boost]")).toBeTruthy();
-  const light = track()!.querySelector("[data-effort-light]")!;
-  const [loop] = light.getAnimations();
-  await loop!.ready;
-  const mediumSpeed = loop!.playbackRate;
-  await userEvent.click(screen.getByRole("button", { name: "high", exact: true }));
-  // A pick commits after the thumb's glide, so the track changes a moment later.
-  await expect.poll(() => track()?.getAttribute("data-level")).toBe("high");
-  await loop!.ready;
-  expect(track()!.querySelector("[data-effort-light]")).toBe(light);
-  expect(light.getAnimations()).toContain(loop);
-  expect(loop!.playbackRate).toBeGreaterThan(mediumSpeed);
-  expect(track()!.querySelector("[data-effort-dim]")).toBeTruthy();
-  expect(track()!.querySelector("[data-effort-wave]")).toBeNull();
-  await userEvent.click(screen.getByRole("button", { name: end, exact: true }));
-  await expect.poll(() => track()?.getAttribute("data-level")).toBe(end);
-  expect(
-    track()?.querySelector(codex ? "[data-effort-loop]" : "[data-effort-blooms]"),
-  ).toBeTruthy();
-  await loop!.ready;
-  const fastSpeed = loop!.playbackRate;
-  await userEvent.click(screen.getByRole("button", { name: "Fast", exact: true }));
-  expect(track()?.hasAttribute("data-speed")).toBe(false);
-  expect(track()?.querySelector("[data-effort-boost]")).toBeNull();
-  await loop!.ready;
-  expect(loop!.playbackRate).toBeLessThan(fastSpeed);
-  expect(track()?.getAttribute("data-level")).toBe(end);
-});
-
 it("shows tiers and programs a provider configured as its default", async () => {
   await using screen = await render(<Picker catalog={codexModels} />, { router: false }); // no routes involved
   await expect.element(screen.getByRole("slider")).not.toBeInTheDocument();
@@ -259,40 +190,4 @@ it("shows tiers and programs a provider configured as its default", async () => 
   await expect
     .element(screen.getByRole("button", { name: "Cyber Access: Daybreak Blue" }))
     .toHaveTextContent("CyberDaybreak Blue");
-});
-
-it("moves the effort slider from a thread pop-out window", async () => {
-  const popoutWindow = window.open("about:blank", "", "popup,width=480,height=320");
-  if (popoutWindow === null) throw new Error("expected pop-out window to open");
-  using _popout = { [Symbol.dispose]: () => popoutWindow.close() };
-  await using _screen = await render(
-    createPortal(
-      <OwnerWindowContext value={popoutWindow}>
-        <PortalContainerContext value={popoutWindow.document.body}>
-          <Picker />
-        </PortalContainerContext>
-      </OwnerWindowContext>,
-      popoutWindow.document.body,
-    ),
-    { router: false },
-  );
-
-  const slider = popoutWindow.document.querySelector<HTMLElement>('[role="slider"]');
-  if (slider === null) throw new Error("expected the effort slider in the pop-out");
-  slider.focus();
-  expect(popoutWindow.document.activeElement).toBe(slider);
-  expect(slider.getAttribute("aria-valuetext")).toBe("Medium");
-
-  const press = (key: string) =>
-    act(async () => {
-      const PopoutKeyboardEvent = (popoutWindow as typeof window).KeyboardEvent;
-      popoutWindow.document.activeElement?.dispatchEvent(
-        new PopoutKeyboardEvent("keydown", { key, bubbles: true, cancelable: true }),
-      );
-    });
-
-  await press("ArrowRight");
-  await expect.poll(() => slider.getAttribute("aria-valuetext")).toBe("High");
-  await press("ArrowLeft");
-  await expect.poll(() => slider.getAttribute("aria-valuetext")).toBe("Medium");
 });

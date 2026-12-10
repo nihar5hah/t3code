@@ -12,7 +12,8 @@ import {
   getProviderOptionCurrentLabel,
   withImplicitFastModeDefault,
 } from "@t3tools/shared/model";
-import { mSource, msg, T, useGT, useMessages } from "gt-react";
+import { msg, T, useGT, useMessages } from "gt-react";
+import { Slider } from "@base-ui/react/slider";
 import {
   BotIcon,
   BrainIcon,
@@ -27,14 +28,13 @@ import {
   SlidersHorizontalIcon,
   WorkflowIcon,
 } from "lucide-react";
-import { type ReactNode, use, useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, use, useRef, useState } from "react";
 
 import { useComposerDraftStore } from "~/composerDraftStore";
-import type { MessageResolver } from "~/i18n/messages";
+import { m, type MessageResolver } from "~/i18n/messages";
 import type { ProviderInstanceEntry } from "~/providerInstances";
 import { getProviderModelCapabilities } from "~/providerModels";
 import { cn } from "~/lib/utils";
-import { observeVisibleAnimation } from "~/lib/visibleAnimation";
 import {
   Menu,
   MenuGroup,
@@ -47,13 +47,10 @@ import {
 } from "../ui/menu";
 import type { ComposerControlSize } from "./ComposerControl";
 import { ComposerPermissionsSection, type RuntimeModeOption } from "./ComposerFooterControls";
-import { composerFloatingLayerProps, focusPermissionsSlider } from "./composerEventScope";
+import { composerFloatingLayerProps, focusCheckedPermission } from "./composerEventScope";
 import { EffortGlyph, FastBolt, resolveEffortGlyph } from "./EffortGlyph";
 import { ModelPickerEffortContext, type ModelEffortLevels } from "./ModelPickerContent";
 import { DockedPickerContext } from "./ProviderModelPicker";
-import { StepSlider } from "./StepSlider";
-import { getTraitsSpeedDisplay } from "./TraitsSpeed";
-import "./effortTrack.css";
 import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
 import {
   getTraitsSectionVisibility,
@@ -114,7 +111,7 @@ export function describeComposerEffort(
   traits: TraitsSelectionInput | null,
   effortDisplay: EffortDisplay,
   size: ComposerControlSize,
-  resolve: MessageResolver = mSource,
+  resolve: MessageResolver = m,
 ): { suffix: ReactNode; detail: string | null } {
   if (!traits) return { suffix: null, detail: null };
   const visibility = getTraitsSectionVisibility({ ...traits, resolve });
@@ -234,81 +231,129 @@ function heatColor(progress: number) {
   return `rgb(${from.map((channel, index) => Math.round(channel + (to[index]! - channel) * mix)).join(" ")})`;
 }
 
+const STOP_POSITION = "left-[calc(var(--edge)+(100%-var(--edge)*2)*var(--at))]";
+
+interface EffortChoice {
+  readonly id: string;
+  readonly label: string;
+  readonly description?: string | undefined;
+  readonly isDefault?: boolean | undefined;
+}
+
+function EffortSlider(props: {
+  label: string;
+  choices: ReadonlyArray<EffortChoice>;
+  value: string;
+  offScaleLabel?: string | undefined;
+  disabled?: boolean;
+  onChange: (id: string) => void;
+}) {
+  const { choices } = props;
+  const found = choices.findIndex((choice) => choice.id === props.value);
+  const unset = found < 0;
+  const index = unset
+    ? Math.max(
+        0,
+        choices.findIndex((choice) => choice.isDefault),
+      )
+    : found;
+  const max = Math.max(choices.length - 1, 1);
+  const pick = (next: number) => {
+    const choice = choices[next];
+    if (choice && choice.id !== props.value) props.onChange(choice.id);
+  };
+  return (
+    <Slider.Root
+      value={index}
+      min={0}
+      max={max}
+      step={1}
+      disabled={props.disabled ?? false}
+      thumbAlignment="edge"
+      onValueChange={pick}
+      className="group/effort [--edge:13px] data-disabled:opacity-64"
+      style={
+        {
+          "--progress": index / max,
+          "--tone": heatColor(index / max),
+        } as CSSProperties
+      }
+    >
+      <Slider.Control className="relative h-6.5 cursor-pointer touch-none rounded-xl bg-foreground/6 ring-1 ring-foreground/7 ring-inset has-focus-visible:ring-2 has-focus-visible:ring-foreground/25 inset-shadow-xs inset-shadow-black/35 select-none group-data-disabled/effort:cursor-not-allowed">
+        <div
+          className={cn(
+            "absolute inset-y-0 left-0 w-[calc(var(--edge)*2+(100%-var(--edge)*2)*var(--progress))] rounded-xl bg-linear-to-r from-(--tone)/6 to-(--tone)/28 inset-shadow-2xs inset-shadow-white/8 transition-[width] duration-200 ease-out group-data-dragging/effort:transition-none",
+            unset && "opacity-0",
+          )}
+        />
+        {choices.map((choice, at) => (
+          <span
+            key={choice.id}
+            aria-hidden="true"
+            className={cn(
+              "absolute top-1/2 -ms-0.5 -mt-0.5 size-1 rounded-full bg-foreground/28",
+              STOP_POSITION,
+              at === index && !unset && "opacity-0",
+            )}
+            style={{ "--at": at / max } as CSSProperties}
+          />
+        ))}
+        <Slider.Track className="absolute inset-0.75">
+          <Slider.Thumb
+            getAriaLabel={() => props.label}
+            getAriaValueText={(_, value) =>
+              (unset ? props.offScaleLabel : choices[value]?.label) ?? ""
+            }
+            className={cn(
+              "top-1/2 size-5 rounded-lg bg-linear-to-b from-white to-zinc-25 shadow-md ring-1 ring-black/25 transition-[inset-inline-start,scale] duration-200 ease-out group-data-dragging/effort:scale-106 group-data-dragging/effort:transition-[scale]",
+              unset && "opacity-0",
+            )}
+          />
+        </Slider.Track>
+      </Slider.Control>
+      <div className="relative mt-1.5 h-4">
+        {choices.map((choice, at) => {
+          const label = (
+            <button
+              type="button"
+              tabIndex={-1}
+              disabled={props.disabled}
+              onClick={() => pick(at)}
+              className={cn(
+                "absolute top-0 cursor-pointer whitespace-nowrap text-2xs leading-4 text-muted-foreground transition-colors hover:text-foreground disabled:pointer-events-none",
+                STOP_POSITION,
+                at === 0
+                  ? "-translate-x-[calc(var(--edge)-2px)]"
+                  : at === choices.length - 1
+                    ? "-translate-x-[calc(100%-var(--edge)+2px)]"
+                    : "-translate-x-1/2",
+                at === index && !unset && "font-medium text-foreground",
+              )}
+              style={{ "--at": at / max } as CSSProperties}
+            >
+              {choice.label}
+            </button>
+          );
+          return choice.description ? (
+            <SharedTooltipTrigger
+              key={choice.id}
+              render={label}
+              label={choice.description}
+              className="max-w-56"
+            />
+          ) : (
+            <span key={choice.id}>{label}</span>
+          );
+        })}
+      </div>
+    </Slider.Root>
+  );
+}
+
 function NoEffortRow() {
   return (
     <div className="px-0.5 text-muted-foreground text-xs">
       <T>No effort levels</T>
-    </div>
-  );
-}
-
-// All levels share the same moving layers. Changing their duration would jump the loop.
-const effortRates = new Map([
-  ["minimal", 0.55],
-  ["low", 0.65],
-  ["medium", 0.85],
-  ["high", 1],
-  ["xhigh", 1.2],
-  ["max", 1.45],
-  ["ultra", 1.7],
-  ["persistent", 1],
-]);
-
-function EffortMotion({
-  level,
-  provider,
-  boost,
-  ultracode,
-}: {
-  level: string;
-  provider: string;
-  boost: "fast" | "ultrafast" | null | undefined;
-  ultracode: boolean;
-}) {
-  const speed = boost === "ultrafast" ? 2.2 : boost ? 1.5 : 1;
-  const rate = (effortRates.get(level) ?? 0.75) * speed;
-  const lightRef = useRef<HTMLSpanElement>(null);
-  // getAnimations flushes styles, so it runs only when the rate changes, not on every render.
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- retimes the running CSS animations in place, which CSS cannot do without restarting them
-  useLayoutEffect(() => {
-    const track = lightRef.current?.parentElement;
-    if (!track) return;
-    for (const loop of track.getAnimations({ subtree: true })) {
-      if (loop instanceof CSSAnimation) loop.updatePlaybackRate(rate);
-    }
-  }, [rate]);
-
-  return (
-    <div
-      aria-hidden="true"
-      ref={observeVisibleAnimation}
-      data-effort-track={provider}
-      data-level={level}
-      data-speed={boost ?? undefined}
-      data-ultracode={ultracode || undefined}
-    >
-      <span ref={lightRef} data-effort-light />
-      {provider === "claudeAgent" ? (
-        <span data-effort-blooms>
-          <span>✳︎</span>
-          <span>✧</span>
-          <span>✳︎</span>
-          <span>✧</span>
-          <span>✳︎</span>
-        </span>
-      ) : (
-        <span data-effort-loop>
-          <svg width="68" height="24" viewBox="-34 -12 68 24" fill="none">
-            <path d="M0 0 C-40 -32 -40 32 0 0 S40 32 0 0" stroke="currentColor" strokeWidth="1.5" />
-          </svg>
-          <span />
-          <span />
-        </span>
-      )}
-      <span data-effort-stars />
-      <span data-effort-stars />
-      {boost && <span data-effort-boost />}
-      <span data-effort-dim />
     </div>
   );
 }
@@ -334,50 +379,16 @@ function EffortControl(props: { traits: TraitsSelectionInput }) {
     );
   }
   if (!effort) return <NoEffortRow />;
-  const { provider } = props.traits;
-  const { speedSelect, fastToggle, ultracodeToggle } = splitSpeed(
-    traits.selectDescriptors,
-    traits.booleanDescriptors,
-  );
-  const speed =
-    fastToggle ??
-    (speedSelect && { ...speedSelect, currentValue: traits.selectValue(speedSelect) });
-  const boost = speed && getTraitsSpeedDisplay(speed, messages)?.speedIcon;
-  const value =
-    effort.kind === "boolean"
-      ? effort.descriptor.currentValue === true
-        ? "on"
-        : "off"
-      : traits.selectValue(effort.descriptor);
-  const trackArt =
-    provider === "codex" || provider === "claudeAgent" ? (
-      <EffortMotion
-        key={provider}
-        provider={provider}
-        level={value.toLowerCase()}
-        boost={boost}
-        ultracode={ultracodeToggle?.currentValue === true}
-      />
-    ) : null;
-  const thumbArt =
-    trackArt && boost ? (
-      <span aria-hidden="true" className="text-black">
-        <FastBolt ultra={boost === "ultrafast"} />
-      </span>
-    ) : null;
   if (effort.kind === "boolean") {
     const { descriptor } = effort;
     return (
-      <StepSlider
+      <EffortSlider
         label={descriptor.label}
         choices={[
           { id: "off", label: gt({ context: "option state" })`Off` },
           { id: "on", label: gt({ context: "option state" })`On` },
         ]}
-        value={value}
-        trackArt={trackArt}
-        thumbArt={thumbArt}
-        toneAt={heatColor}
+        value={descriptor.currentValue === true ? "on" : "off"}
         onChange={(id) => traits.changeBoolean(descriptor.id, id === "on")}
       />
     );
@@ -391,6 +402,7 @@ function EffortControl(props: { traits: TraitsSelectionInput }) {
       <NoEffortRow />
     );
   }
+  const value = traits.selectValue(descriptor);
   const locked =
     descriptor.id === traits.primarySelectDescriptor?.id && traits.ultrathinkInBodyText;
   return (
@@ -400,15 +412,12 @@ function EffortControl(props: { traits: TraitsSelectionInput }) {
           {messages(ULTRATHINK_IN_BODY_NOTE)}
         </div>
       ) : null}
-      <StepSlider
+      <EffortSlider
         label={descriptor.label}
         choices={choices}
         value={value}
         offScaleLabel={descriptor.options.find((option) => option.id === value)?.label}
-        trackArt={trackArt}
-        thumbArt={thumbArt}
         disabled={locked}
-        toneAt={heatColor}
         onChange={(id) => traits.changeSelect(descriptor, id)}
       />
     </>
@@ -691,7 +700,7 @@ function PermissionsMenu(props: {
       open={menuOpen}
       onOpenChange={setMenuOpen}
       onOpenChangeComplete={(open) => {
-        if (open) focusPermissionsSlider(triggerRef.current);
+        if (open) focusCheckedPermission(triggerRef.current);
       }}
     >
       <MenuTrigger
@@ -715,7 +724,6 @@ function PermissionsMenu(props: {
       <MenuPopup
         side="top"
         align="end"
-        disableAnchorTracking
         {...composerFloatingLayerProps}
         onBlur={(event) => {
           // Base UI skips focus-out dismissal when focus returns to the pre-open trigger.
@@ -740,6 +748,7 @@ function PermissionsMenu(props: {
           runtimeMode={props.runtimeMode}
           runtimeModeOptions={props.options}
           onRuntimeModeChange={props.onChange}
+          keepOpenOnPick
         />
       </MenuPopup>
     </Menu>

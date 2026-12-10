@@ -589,7 +589,9 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
 
   const pickModelEffort = (instanceId: ProviderInstanceId, slug: string, level: string) => {
     modelEffort?.set(instanceId, slug, level);
-    handleModelSelect(slug, instanceId);
+    if (modelPickerModelKey(instanceId, slug) !== activeModelKey) {
+      handleModelSelect(slug, instanceId);
+    }
   };
 
   const modelJumpShortcutContext = {
@@ -1128,6 +1130,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                     : null;
                 const highlightedLevels =
                   highlightedModel &&
+                  !getModelDisabledReason?.(highlightedModel.instanceId, highlightedModel.slug) &&
                   modelEffort?.levelsFor(highlightedModel.instanceId, highlightedModel.slug);
                 if (highlightedModel && highlightedLevels) {
                   e.preventDefault();
