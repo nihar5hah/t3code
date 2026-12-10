@@ -39,26 +39,34 @@ function withCall(previous: TokenStats, call: { tokens: number; seconds: number 
   return { recent, tokensPerSecond: total.tokens / total.seconds };
 }
 
+/** A completed turn's final model call, for providers that report usage once per finished call. */
+export interface FinalStep {
+  readonly seconds: number;
+  /** OpenCode counts reasoning apart from output; Claude's and Codex's output include it. */
+  readonly addsReasoning: boolean;
+}
+
 /**
  * Claude reports a call at stream start and end with equal input counts; output growth over that
- * gap is its speed. OpenCode reports once per turn, so `stepSeconds` times its final call. Speed
- * is total tokens over total time for the last few calls; Codex never yields one.
+ * gap is its speed. OpenCode and Codex report once per finished call, so `finalStep` times their
+ * final call. Speed is total tokens over total time for the last few calls.
  */
 export function nextTokenStats(
   previous: TokenStats,
   usage: Usage | null,
-  stepSeconds: number | null = null,
+  finalStep: FinalStep | null = null,
 ): TokenStats {
   const prior = previous.sample;
-  if (usage && stepSeconds !== null) {
+  if (usage && finalStep !== null) {
     if (usage.updatedAt === previous.stepTimedAt) return { ...previous, sample: usage };
-    // OpenCode counts reasoning apart from output; Claude's output already includes it.
-    const tokens = (usage.outputTokens ?? 0) + (usage.reasoningOutputTokens ?? 0);
-    if (tokens <= 0 || stepSeconds <= 0) {
+    const tokens =
+      (usage.outputTokens ?? 0) +
+      (finalStep.addsReasoning ? (usage.reasoningOutputTokens ?? 0) : 0);
+    if (tokens <= 0 || finalStep.seconds <= 0) {
       return { ...previous, sample: usage, stepTimedAt: usage.updatedAt };
     }
     return {
-      ...withCall(previous, { tokens, seconds: stepSeconds }),
+      ...withCall(previous, { tokens, seconds: finalStep.seconds }),
       sample: usage,
       stepTimedAt: usage.updatedAt,
     };
@@ -111,33 +119,75 @@ export function finalStepSeconds(
   return Number.isFinite(end) && end > start ? (end - start) / 1000 : null;
 }
 
-export function cacheHitPercent(usage: Usage | null): number | null {
+/** The final step to time for providers that report usage once per finished call, else null. */
+export function finalStepFor(
+  driver: string | undefined,
+  ...args: Parameters<typeof finalStepSeconds>
+): FinalStep | null {
+  if (driver !== "opencode" && driver !== "codex") return null;
+  const seconds = finalStepSeconds(...args);
+  return seconds === null ? null : { seconds, addsReasoning: driver === "opencode" };
+}
+
+type TurnTotals = {
+  readonly usageStatus?: string | undefined;
+  readonly inputTokens?: number | undefined;
+  readonly cachedInputTokens?: number | undefined;
+};
+
+/** The latest completed turn's totals on a provider thread, such as Antigravity's per-turn usage. */
+export function latestTurnTotals(
+  turns: ReadonlyArray<{
+    readonly providerThreadId: string | null;
+    readonly completedAt: DateTime.Utc | null;
+    readonly turnTokenUsage?: TurnTotals | undefined;
+  }>,
+  providerThreadId: string | undefined,
+): TurnTotals | null {
+  let latest: (typeof turns)[number] | undefined;
+  for (const turn of turns) {
+    if (turn.providerThreadId !== providerThreadId || !turn.completedAt) continue;
+    if (turn.turnTokenUsage?.inputTokens === undefined) continue;
+    if (!latest?.completedAt || DateTime.isGreaterThan(turn.completedAt, latest.completedAt)) {
+      latest = turn;
+    }
+  }
+  return latest?.turnTokenUsage ?? null;
+}
+
+export function cacheHitPercent(
+  usage: Pick<Usage, "inputTokens" | "cachedInputTokens"> | null | undefined,
+): number | null {
   if (!usage?.inputTokens || usage.cachedInputTokens === undefined) return null;
   return (usage.cachedInputTokens / usage.inputTokens) * 100;
 }
 
-/** Watches the thread's usage samples so the speed is ready whenever the details card opens. */
+/**
+ * Watches the thread's usage samples so the speed is ready whenever the details card opens.
+ * Without live usage, as with Antigravity, the cache rate comes from the latest turn's totals.
+ */
 export function useTokenStats(
   usage: Usage | null,
   threadKey: string | null,
-  stepSeconds: number | null = null,
+  finalStep: FinalStep | null = null,
+  turnTotals: TurnTotals | null = null,
 ): TokenStatsView {
   const [state, setState] = useState<{ threadKey: string | null; stats: TokenStats }>(() => ({
     threadKey,
-    stats: nextTokenStats(EMPTY_TOKEN_STATS, usage, stepSeconds),
+    stats: nextTokenStats(EMPTY_TOKEN_STATS, usage, finalStep),
   }));
   // Each sample is folded in once, during render, as React advises for derived state. A final
   // step can finish timing after its sample arrives, so an untimed sample is retried.
   if (state.threadKey !== threadKey) {
-    setState({ threadKey, stats: nextTokenStats(EMPTY_TOKEN_STATS, usage, stepSeconds) });
+    setState({ threadKey, stats: nextTokenStats(EMPTY_TOKEN_STATS, usage, finalStep) });
   } else if (
     usage?.updatedAt !== state.stats.sample?.updatedAt ||
-    (stepSeconds !== null && usage !== null && usage.updatedAt !== state.stats.stepTimedAt)
+    (finalStep !== null && usage !== null && usage.updatedAt !== state.stats.stepTimedAt)
   ) {
-    setState({ threadKey, stats: nextTokenStats(state.stats, usage, stepSeconds) });
+    setState({ threadKey, stats: nextTokenStats(state.stats, usage, finalStep) });
   }
   return {
     tokensPerSecond: state.threadKey === threadKey ? state.stats.tokensPerSecond : null,
-    cacheHitPercent: cacheHitPercent(usage),
+    cacheHitPercent: cacheHitPercent(usage) ?? cacheHitPercent(turnTotals),
   };
 }
