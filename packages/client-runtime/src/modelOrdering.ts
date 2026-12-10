@@ -61,9 +61,12 @@ export function sortProviderModelItems<T extends ProviderModelItem>(
     readonly favoriteModelKeys?: ReadonlySet<string> | ReadonlyArray<string>;
     readonly groupFavorites?: boolean;
     readonly instanceOrder?: ReadonlyArray<ProviderInstanceId>;
+    /** Model keys to show first, by rank, as `recentModelRanks` returns. */
+    readonly recentRanks?: ReadonlyMap<string, number>;
   },
 ): T[] {
   const favoriteModelKeys = toSet(options?.favoriteModelKeys);
+  const recentRanks = options?.recentRanks;
   const instanceOrder = new Map(
     Arr.map(options?.instanceOrder ?? [], (instanceId, index) => [instanceId, index] as const),
   );
@@ -71,6 +74,9 @@ export function sortProviderModelItems<T extends ProviderModelItem>(
     Arr.map(items, (item) => providerModelKey(item.instanceId, item.slug)),
   );
   const orders: Array<Order.Order<T>> = [
+    ...(recentRanks
+      ? [byOptionalRank<T>((item) => recentRanks.get(providerModelKey(item.instanceId, item.slug)))]
+      : []),
     ...(options?.groupFavorites === true
       ? [
           byTrueFirst<T>((item) =>
@@ -83,4 +89,33 @@ export function sortProviderModelItems<T extends ProviderModelItem>(
   ];
 
   return Arr.sort(items, Order.combineAll(orders));
+}
+
+/**
+ * Ranks the models of threads with a message in the last `days` days, most threads first, then
+ * the most recent message. Keeps the top `limit`.
+ * ponytail: counts each thread once for its current model, so a thread that switched models
+ * credits only the last one; record each pick if that ever skews the ranking.
+ */
+export function recentModelRanks(
+  threads: ReadonlyArray<{
+    readonly modelSelection: { readonly instanceId: ProviderInstanceId; readonly model: string };
+    readonly latestUserMessageAt: string | null;
+  }>,
+  now: number,
+  options?: { readonly days?: number; readonly limit?: number },
+): ReadonlyMap<string, number> {
+  const since = now - (options?.days ?? 14) * 86_400_000;
+  const usage = new Map<string, { count: number; last: number }>();
+  for (const thread of threads) {
+    const at = thread.latestUserMessageAt ? Date.parse(thread.latestUserMessageAt) : Number.NaN;
+    if (!(at >= since)) continue;
+    const key = providerModelKey(thread.modelSelection.instanceId, thread.modelSelection.model);
+    const seen = usage.get(key);
+    usage.set(key, { count: (seen?.count ?? 0) + 1, last: Math.max(seen?.last ?? 0, at) });
+  }
+  const ranked = [...usage]
+    .sort(([, a], [, b]) => b.count - a.count || b.last - a.last)
+    .slice(0, options?.limit ?? 5);
+  return new Map(ranked.map(([key], index) => [key, index] as const));
 }
