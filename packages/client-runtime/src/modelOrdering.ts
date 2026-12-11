@@ -92,10 +92,9 @@ export function sortProviderModelItems<T extends ProviderModelItem>(
 }
 
 /**
- * Ranks the models of threads with a message in the last `days` days, most threads first, then
- * the most recent message. Keeps the top `limit`.
- * ponytail: counts each thread once for its current model, so a thread that switched models
- * credits only the last one; record each pick if that ever skews the ranking.
+ * Ranks models of threads with a message in the last `days` days, most recently used first.
+ * Keeps the top `limit` that `isListed` accepts, so unshown models take no place.
+ * ponytail: a thread's last message dates its current model; record each pick if that misleads.
  */
 export function recentModelRanks(
   threads: ReadonlyArray<{
@@ -103,19 +102,21 @@ export function recentModelRanks(
     readonly latestUserMessageAt: string | null;
   }>,
   now: number,
-  options?: { readonly days?: number; readonly limit?: number },
+  options?: {
+    readonly days?: number;
+    readonly limit?: number;
+    readonly isListed?: (key: string) => boolean;
+  },
 ): ReadonlyMap<string, number> {
   const since = now - (options?.days ?? 14) * 86_400_000;
-  const usage = new Map<string, { count: number; last: number }>();
+  const lastUse = new Map<string, number>();
   for (const thread of threads) {
     const at = thread.latestUserMessageAt ? Date.parse(thread.latestUserMessageAt) : Number.NaN;
     if (!(at >= since)) continue;
     const key = providerModelKey(thread.modelSelection.instanceId, thread.modelSelection.model);
-    const seen = usage.get(key);
-    usage.set(key, { count: (seen?.count ?? 0) + 1, last: Math.max(seen?.last ?? 0, at) });
+    if (options?.isListed && !options.isListed(key)) continue;
+    lastUse.set(key, Math.max(lastUse.get(key) ?? 0, at));
   }
-  const ranked = [...usage]
-    .sort(([, a], [, b]) => b.count - a.count || b.last - a.last)
-    .slice(0, options?.limit ?? 5);
+  const ranked = [...lastUse].sort(([, a], [, b]) => b - a).slice(0, options?.limit ?? 5);
   return new Map(ranked.map(([key], index) => [key, index] as const));
 }

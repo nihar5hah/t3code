@@ -489,17 +489,8 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     instanceId: selectedInstanceId === "favorites" ? undefined : selectedInstanceId,
   });
   const favoritesSet = new Set(favorites.map((fav) => providerModelKey(fav.provider, fav.model)));
-  // Your most-used models lead the Favorites tab, starred or not.
   const threadShells = useQuietThreadShells();
   const nowMinute = useNowMinute();
-  const recentRanks = recentModelRanks(
-    threadShells.filter((thread) => thread.environmentId === props.environmentId),
-    Date.parse(`${nowMinute}:00Z`),
-  );
-  const isInFavoritesTab = (model: { instanceId: ProviderInstanceId; slug: string }) => {
-    const key = providerModelKey(model.instanceId, model.slug);
-    return favoritesSet.has(key) || recentRanks.has(key);
-  };
   const [expandedLegacyInstances, setExpandedLegacyInstances] = useState(
     () =>
       new Set<ProviderInstanceId>(
@@ -670,6 +661,24 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     }
     return out;
   })();
+
+  // Your most-used models lead the Favorites tab, starred or not. Only threads you started
+  // count, so agents' subagents and delegated tasks do not crowd out your picks.
+  const listedModelKeys = new Set(
+    flatModels.map((model) => providerModelKey(model.instanceId, model.slug)),
+  );
+  const recentRanks = recentModelRanks(
+    threadShells.filter(
+      (thread) =>
+        thread.environmentId === props.environmentId && thread.source.createdBy === "user",
+    ),
+    Date.parse(`${nowMinute}:00Z`),
+    { isListed: (key) => listedModelKeys.has(key) },
+  );
+  const isInFavoritesTab = (model: { instanceId: ProviderInstanceId; slug: string }) => {
+    const key = providerModelKey(model.instanceId, model.slug);
+    return favoritesSet.has(key) || recentRanks.has(key);
+  };
 
   const subProvidersByInstance = new Map(
     instanceEntries.flatMap((entry) =>
