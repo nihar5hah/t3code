@@ -12,7 +12,7 @@ const thread = (instanceId: ProviderInstanceId, model: string, daysAgo: number |
 });
 
 describe("recentModelRanks", () => {
-  it("ranks by thread count, then recency, and skips old or empty threads", () => {
+  it("ranks most recently used first and skips old or empty threads", () => {
     const ranks = recentModelRanks(
       [
         thread(claude, "opus", 1),
@@ -24,7 +24,24 @@ describe("recentModelRanks", () => {
       ],
       now,
     );
-    expect([...ranks.keys()]).toEqual(["codex:gpt", "claude:sonnet", "claude:opus"]);
+    expect([...ranks.keys()]).toEqual(["claude:sonnet", "claude:opus", "codex:gpt"]);
+  });
+
+  it("puts a model first as soon as it is the latest used, however often others ran", () => {
+    // Opus ran in many threads; then this thread switched to Fable and ran after them.
+    const opusThreads = [0.5, 0.4, 0.3, 0.2].map((days) => thread(claude, "opus", days));
+    const ranks = recentModelRanks([...opusThreads, thread(claude, "fable", 0.1)], now);
+    expect([...ranks.keys()]).toEqual(["claude:fable", "claude:opus"]);
+  });
+
+  it("gives every place to a model the picker can show", () => {
+    // "sub2/opus" is an alias the picker has no row for; it must not take the only place.
+    const ranks = recentModelRanks(
+      [thread(claude, "sub2/opus", 1), thread(claude, "sub2/opus", 2), thread(claude, "opus", 3)],
+      now,
+      { limit: 1, isListed: (key) => key !== "claude:sub2/opus" },
+    );
+    expect([...ranks.keys()]).toEqual(["claude:opus"]);
   });
 
   it("puts ranked models first when sorting", () => {
