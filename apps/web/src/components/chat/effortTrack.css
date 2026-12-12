@@ -1,0 +1,261 @@
+/* The thumb is the only selection boundary. Light and particles span the whole track. */
+[data-effort-track] {
+  --glow: #bd9aff;
+  --wash: linear-gradient(110deg, #2344d7, #693cf0 56%, #7152f6);
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: inherit;
+  pointer-events: none;
+  color: #e1fbff;
+  background: linear-gradient(110deg, #143fbb, #108fb4 52%, #4886de);
+
+  &[data-effort-track="claudeAgent"] {
+    --glow: #ffe09a;
+    --wash: linear-gradient(110deg, #ac4128, #ed7742 48%, #ae2e59);
+    color: #fff6d5;
+    background: linear-gradient(110deg, #b75135, #df9965 53%, #d26d4e);
+  }
+  &[data-ultracode] {
+    --wash: linear-gradient(110deg, #b04149, #ef7752 42%, #ca3c66 75%, #813893);
+  }
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--wash);
+    opacity: min(1, var(--progress) * 1.25);
+    transition: opacity 350ms ease-out;
+  }
+}
+
+[data-effort-light] {
+  position: absolute;
+  inset: 0 -45%;
+  background:
+    radial-gradient(ellipse 24% 150% at 48% 35%, var(--glow), transparent),
+    radial-gradient(ellipse 18% 125% at 19% 105%, #ffffff9c, transparent),
+    radial-gradient(ellipse 18% 125% at 79% -5%, #ffffff73, transparent);
+  animation: effort-light 4.8s ease-in-out infinite alternate;
+}
+
+/* Keep the same curve as the thumb moves. One third of the strip is a full period. */
+[data-effort-wave] {
+  position: absolute;
+  width: 150%;
+  height: 100%;
+  scale: 1 calc(0.32 + var(--progress) * 0.86);
+  opacity: calc(0.32 + var(--progress) * 0.44);
+  transition:
+    scale 320ms ease-out,
+    opacity 320ms ease-out;
+  animation: effort-scroll 5.6s linear infinite;
+}
+
+[data-effort-stars] {
+  position: absolute;
+  inset: 0 -132px 0 0;
+  background:
+    radial-gradient(1.4px at 9px 31%, #fff, transparent),
+    radial-gradient(1.85px at 27px 73%, #fffd, transparent),
+    radial-gradient(1.2px at 49px 47%, #fff, transparent),
+    radial-gradient(1.7px at 74px 22%, #fffb, transparent),
+    radial-gradient(1.2px at 91px 81%, #fff, transparent),
+    radial-gradient(1.35px at 112px 56%, #fff, transparent);
+  background-size: 132px 100%;
+  animation: effort-stars 6s linear infinite;
+
+  & + & {
+    inset-block: 2px -2px;
+    scale: 1 -1;
+    opacity: var(--progress);
+    transition: opacity 320ms ease-out;
+    animation-duration: 3.25s;
+    animation-delay: -1.15s;
+  }
+}
+
+[data-effort-blooms] {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  font: 12px/1 system-ui;
+  opacity: calc(0.55 + var(--progress) * 0.4);
+  transition: opacity 320ms ease-out;
+
+  & > span {
+    animation: effort-bloom 3.5s ease-in-out infinite;
+  }
+  & > span:nth-child(even) {
+    translate: 0 4px;
+    font-size: 9px;
+    animation-delay: -1.9s;
+  }
+  & > span:nth-child(3) {
+    translate: 0 -4px;
+    animation-delay: -0.8s;
+  }
+  & > span:last-child {
+    animation-delay: -2.65s;
+  }
+}
+
+[data-level="persistent"] [data-effort-loop] {
+  opacity: 1;
+}
+/* Counter-rotating lights follow the two lobes of a single continuous loop. */
+[data-effort-loop] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 300ms ease-out;
+  background: linear-gradient(115deg, #08143c, #006a80 45%, #08143c);
+  --glow: #4cffe5;
+  color: #c0fff4;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0 -45%;
+    background: repeating-radial-gradient(
+      ellipse 9% 180% at center,
+      transparent 65%,
+      #43ffed55 95%,
+      transparent
+    );
+    animation: effort-ripple 3s ease-in-out infinite alternate;
+  }
+  display: grid;
+  place-items: center;
+  & > span {
+    position: absolute;
+    width: 5px;
+    height: 5px;
+    background: white;
+    border-radius: 50%;
+    box-shadow:
+      0 0 4px 1px var(--glow),
+      0 0 10px 3px var(--glow);
+    animation:
+      effort-orbit 1.5s ease-in-out infinite alternate,
+      effort-weave 1.5s ease-in-out infinite;
+  }
+  & > span:last-child {
+    animation-direction: alternate-reverse, normal;
+  }
+}
+
+/* A second, faster plane of short highlights, travelling with the wave. */
+[data-effort-boost] {
+  position: absolute;
+  inset: 0 -132px 0 0;
+  z-index: 1;
+  background:
+    radial-gradient(8px 1.1px at 12px 27%, white, transparent),
+    radial-gradient(5px 1px at 43px 61%, #fffc, transparent),
+    radial-gradient(12px 1.2px at 71px 81%, white, transparent),
+    radial-gradient(6px 1px at 96px 16%, #fffd, transparent),
+    radial-gradient(9px 1.1px at 119px 43%, white, transparent);
+  background-size: 132px 100%;
+  animation: effort-stars 1.48s linear infinite;
+}
+
+@keyframes effort-light {
+  from {
+    transform: translateX(-20%);
+    opacity: 0.46;
+  }
+  to {
+    transform: translateX(20%);
+    opacity: 0.82;
+  }
+}
+@keyframes effort-scroll {
+  from {
+    transform: translateX(-33.333333%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+@keyframes effort-stars {
+  from {
+    transform: translateX(-132px);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+@keyframes effort-bloom {
+  0%,
+  100% {
+    transform: rotate(-40deg) scale(0.4);
+    opacity: 0.25;
+  }
+  50% {
+    transform: rotate(52deg) scale(1.1);
+    opacity: 1;
+  }
+}
+@keyframes effort-orbit {
+  from {
+    transform: translateX(-30px);
+  }
+  to {
+    transform: translateX(30px);
+  }
+}
+@keyframes effort-weave {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  25% {
+    translate: 0 -9px;
+  }
+  75% {
+    translate: 0 9px;
+  }
+}
+@keyframes effort-ripple {
+  from {
+    transform: scaleX(0.62);
+    opacity: 0.25;
+  }
+  to {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+[data-effort-track] *,
+[data-effort-loop]::before {
+  animation-play-state: var(--visible-animation-state, paused);
+}
+[data-effort-track]:not([data-level="persistent"]) [data-effort-loop] {
+  --visible-animation-state: paused;
+}
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  [data-effort-track]::before,
+  [data-effort-loop]::before,
+  [data-effort-track] * {
+    animation-play-state: paused !important;
+    transition: none !important;
+  }
+  [data-effort-boost],
+  [data-effort-loop] > span {
+    display: none;
+  }
+}
+@media (forced-colors: active) {
+  [data-effort-track][data-level] {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+  [data-effort-track]::before,
+  [data-effort-track] > * {
+    display: none;
+  }
+}
