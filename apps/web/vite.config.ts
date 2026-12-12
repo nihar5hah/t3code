@@ -1,3 +1,5 @@
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- Vite resolves the source tag before an Effect runtime exists.
+import * as NodeChildProcess from "node:child_process";
 import * as NodeZlib from "node:zlib";
 
 import react from "@vitejs/plugin-react";
@@ -408,6 +410,21 @@ const configuredAllowedHosts = (process.env.T3CODE_DEV_ALLOWED_HOSTS ?? "")
   .filter((entry) => entry.length > 0);
 const allowedHosts = [".ts.net", ...configuredAllowedHosts];
 
+// Custom commits sit above the release tag. Keep that base separate from the app's wire version.
+function customFrontendBaseVersion() {
+  try {
+    return NodeChildProcess.execFileSync(
+      "git",
+      ["describe", "--tags", "--first-parent", "--abbrev=0", "--match", "v[0-9]*.[0-9]*.[0-9]*"],
+      { cwd: import.meta.dirname, encoding: "utf8", stdio: "pipe" },
+    )
+      .trim()
+      .slice(1);
+  } catch {
+    return "";
+  }
+}
+
 export default defineConfig(({ command, mode }) => {
   // `vp dev` and `--built` dev pair this client with a server run from source, which reports the
   // manifest version. Only a production build is paired with a packed server.
@@ -499,6 +516,7 @@ export default defineConfig(({ command, mode }) => {
       ),
       "import.meta.env.VITE_RELEASE_CHANNEL": JSON.stringify(configuredReleaseChannel),
       "import.meta.env.APP_VERSION": JSON.stringify(configuredAppVersion),
+      "import.meta.env.CUSTOM_FRONTEND_BASE_VERSION": JSON.stringify(customFrontendBaseVersion()),
     },
     resolve: {
       tsconfigPaths: true,

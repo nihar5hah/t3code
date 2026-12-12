@@ -2,6 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import type { DesktopUpdateState } from "@t3tools/contracts/ipc";
 
 import {
+  customFrontendLag,
   getDesktopUpdateButtonTooltip,
   getDesktopUpdateActionError,
   installDesktopUpdate,
@@ -37,6 +38,21 @@ describe("desktop update button state", () => {
     expect(getDesktopUpdateActionError(result, "1.1.0")).toContain("1.2.0");
     expect(getDesktopUpdateActionError(result, "1.2.0")).toBeNull();
     expect(getDesktopUpdateActionError(result)).toBeNull();
+  });
+
+  it("warns only when the running Nightly is newer than the custom frontend base", () => {
+    const base = "0.1.16-nightly.20261211.6081";
+    const newer = "0.1.16-nightly.20261212.6100";
+    const state = { ...baseState, currentVersion: newer };
+    expect(customFrontendLag(state, base)).toEqual({ base: "6081", current: "6100" });
+    expect(
+      customFrontendLag({ ...state, availableVersion: newer, currentVersion: base }, base),
+    ).toBeNull();
+    expect(customFrontendLag({ ...state, currentVersion: base }, newer)).toBeNull();
+    expect(customFrontendLag(state, "")).toBeNull();
+    expect(customFrontendLag(state, "0.1.15")).toBeNull();
+    expect(customFrontendLag(baseState, base)).toBeNull();
+    expect(customFrontendLag(null, base)).toBeNull();
   });
 
   it("keeps retry action available after a download error", () => {

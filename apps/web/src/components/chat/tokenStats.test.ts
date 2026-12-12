@@ -9,6 +9,7 @@ import {
   finalStepSeconds,
   latestTurnTotals,
   nextTokenStats,
+  responseStats,
 } from "./tokenStats";
 
 const start = {
@@ -126,12 +127,22 @@ describe("OpenCode final step", () => {
   it("uses the turn start when the turn ran no tools", () => {
     const replyOnly = entries.filter(({ item }) => item.type === "assistant_message").slice(1);
     expect(finalStepSeconds(turn, replyOnly)).toBeCloseTo(51.298, 3);
+    const plan = replyOnly.map(({ item }) => ({ item: { ...item, type: "proposed_plan" } }));
+    expect(finalStepSeconds(turn, plan)).toBeCloseTo(51.298, 3);
+    const commentary = replyOnly.map(({ item }) => ({ item: { ...item, phase: "commentary" } }));
+    expect(finalStepSeconds(turn, commentary)).toBeNull();
   });
 
   it("counts output and reasoning once per sample", () => {
     const step = finalStepFor("opencode", turn, entries);
     const once = nextTokenStats(EMPTY_TOKEN_STATS, finalUsage, step);
     expect(once.tokensPerSecond).toBeCloseTo(429 / 4.917, 3);
+    // Two finished steps with the same input count are not a streaming start/end pair.
+    const pending = finalStepFor("opencode", { ...turn, status: "running" }, entries);
+    const prior = nextTokenStats(EMPTY_TOKEN_STATS, start, pending);
+    const waiting = nextTokenStats(prior, end, pending);
+    expect(waiting.tokensPerSecond).toBeNull();
+    expect(nextTokenStats(waiting, end, step).recent).toHaveLength(1);
     // Seeing the same sample again does not add a second call.
     expect(nextTokenStats(once, finalUsage, step).recent).toHaveLength(1);
   });
@@ -147,12 +158,46 @@ describe("OpenCode final step", () => {
   it("leaves Claude to its own start and end samples", () => {
     expect(finalStepFor("claudeAgent", turn, entries)).toBeNull();
   });
+
+  it("keeps a reply's final call separate from its whole turn and the rolling card", () => {
+    const reply = {
+      ...turn,
+      completedAt: at("14:20:58.000"),
+      tokenUsage: finalUsage,
+      turnTokenUsage: { usageStatus: "complete", inputTokens: 100, cachedInputTokens: 25 },
+    };
+    const stats = responseStats("opencode", reply, entries);
+    expect(stats?.tokensPerSecond).toBeCloseTo(429 / 4.917, 3);
+    expect(stats?.durationMs).toBe(51_475);
+    expect(stats?.cacheHitPercent).toBeCloseTo((100 * 279_412) / 281_734);
+    expect(responseStats("codex", reply, entries)?.tokensPerSecond).toBeCloseTo(293 / 4.917, 3);
+    expect(responseStats("claudeAgent", reply, entries)?.tokensPerSecond).toBeCloseTo(
+      293 / 4.917,
+      3,
+    );
+    const collapsed = [{ item: { ...entries[0]!.item, deferredWork: {} } }, ...entries.slice(-1)];
+    expect(responseStats("codex", reply, collapsed)?.tokensPerSecond).toBeNull();
+    const stale = { ...reply, tokenUsage: { ...finalUsage, updatedAt: "2026-12-10T14:20:10Z" } };
+    expect(responseStats("codex", stale, entries)?.tokensPerSecond).toBeNull();
+    const totalsOnly = { ...reply, tokenUsage: undefined };
+    expect(responseStats("antigravity", totalsOnly, [])).toEqual({
+      tokensPerSecond: null,
+      cacheHitPercent: 25,
+      durationMs: 51_475,
+    });
+    expect(responseStats("codex", { ...reply, status: "interrupted" }, entries)).toBeNull();
+    expect(
+      responseStats("codex", { ...reply, turnTokenUsage: { localCommand: true } }, entries),
+    ).toBeNull();
+  });
 });
 
 describe("cacheHitPercent", () => {
   it("is cached input over total input", () => {
     expect(cacheHitPercent(start)).toBe(90);
     expect(cacheHitPercent({ ...start, inputTokens: 0 })).toBeNull();
+    expect(cacheHitPercent({ ...start, cachedInputTokens: 10_001 })).toBeNull();
+    expect(cacheHitPercent({ ...start, cachedInputTokens: 0 })).toBe(0);
     expect(cacheHitPercent(null)).toBeNull();
   });
 });

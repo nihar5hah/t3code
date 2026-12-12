@@ -17,6 +17,7 @@ import {
   usageLimitDisplayPercent,
 } from "@t3tools/shared/usageLimits";
 import { formatDuration, limitsNotice } from "@t3tools/shared/usageLimitsCopy";
+import { formatPercent } from "@t3tools/shared/usageFormat";
 import { Link } from "@tanstack/react-router";
 import * as Arr from "effect/Array";
 import * as Schema from "effect/Schema";
@@ -453,7 +454,7 @@ export function ThreadDetailsContext({
             value={gt`${{ speed: Math.round(stats.tokensPerSecond) }} tok/s`}
             tooltip={
               <span className="text-foreground">
-                {gt`Output tokens per second over the last 5 model responses`}
+                {gt`Output tokens per second across up to 5 measured calls`}
               </span>
             }
           />
@@ -463,10 +464,10 @@ export function ThreadDetailsContext({
             label={gt({ context: "prompt cache hit rate row label" })`Cache`}
             fill={null}
             tone={null}
-            value={`${Math.round(stats.cacheHitPercent)}%`}
+            value={formatPercent(stats.cacheHitPercent / 100, 1, locale)}
             tooltip={
               <span className="text-foreground">
-                {gt`Share of the latest request's input read from the prompt cache`}
+                {gt`Share of input read from cache for the latest reported request or turn`}
               </span>
             }
           />
