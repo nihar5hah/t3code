@@ -777,8 +777,9 @@ export default function ChatView(props: ChatViewProps) {
   const activeProviderThread = serverProjection?.providerThreads.find(
     (thread) => thread.id === serverProjection.thread.activeProviderThreadId,
   );
+  const keptTurns = serverProjection ? keptProviderTurns(serverProjection) : [];
   const activeThreadLiveTokenUsage = latestProviderTurnTokenUsage(
-    serverProjection ? keptProviderTurns(serverProjection) : [],
+    keptTurns,
     serverProjection,
     activeProviderThread,
   );
@@ -1262,17 +1263,17 @@ export default function ChatView(props: ChatViewProps) {
   })();
   const activeThreadRef = useActiveThreadRef(activeThread);
   const activeThreadKey = activeThreadRef ? scopedThreadKey(activeThreadRef) : null;
+  const usageTurn = keptTurns.findLast((turn) => turn.tokenUsage === activeThreadLiveTokenUsage);
+  // The run's selection stays stable when the provider reports its model partway through a call.
+  const usageRun = usageTurn?.runAttemptId
+    ? serverProjection?.runs.findLast((run) => run.activeAttemptId === usageTurn.runAttemptId)
+    : undefined;
+  const usageModel = usageRun?.modelSelection.model ?? usageTurn?.model;
   const tokenStats = useTokenStats(
     activeThreadLiveTokenUsage,
-    activeThreadKey,
-    finalStepFor(
-      activeProviderThread?.driver,
-      serverProjection?.providerTurns.find(
-        (turn) => turn.tokenUsage === activeThreadLiveTokenUsage,
-      ),
-      serverVisibleTurnItems ?? [],
-    ),
-    latestTurnTotals(serverProjection?.providerTurns ?? [], activeProviderThread?.id),
+    JSON.stringify([activeThreadKey, usageTurn?.providerThreadId, usageModel]),
+    finalStepFor(activeProviderThread?.driver, usageTurn, serverVisibleTurnItems),
+    latestTurnTotals(keptTurns, activeProviderThread?.id),
   );
   const activeEnvironmentServerBrowser = useEnvironmentSupportsServerBrowser(
     activeThreadRef?.environmentId ?? null,

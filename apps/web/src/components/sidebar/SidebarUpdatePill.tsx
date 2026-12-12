@@ -20,6 +20,7 @@ import { usePrimaryManagedPolicy } from "../../state/managedPolicy";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import {
   canCheckForUpdate,
+  customFrontendLag,
   getArm64IntelBuildWarningDescription,
   getDesktopUpdateActionError,
   getDesktopUpdateButtonTooltip,
@@ -127,6 +128,24 @@ function resolveSidebarUpdatePresentation({
     showUpdateDetails,
     showUpdateIconState: showUpdateDetails && !showCheckIcon,
   } as const;
+}
+
+export function SidebarCustomFrontendWarning() {
+  const state = useDesktopUpdateState();
+  const gt = useGT();
+  const [custom] = useState(() => isElectron && window.desktopBridge?.isCustomFrontend?.());
+  const lag = customFrontendLag(state, import.meta.env.CUSTOM_FRONTEND_BASE_VERSION);
+  if (!custom || !lag) return null;
+  const { base, current } = lag;
+  return (
+    <Alert variant="warning" size="compact" role="status">
+      <TriangleAlertIcon />
+      <AlertTitle>
+        <T>Custom frontend is behind</T>
+      </AlertTitle>
+      <AlertDescription>{gt`Rebase from Nightly ${{ base }} to ${{ current }} and rebuild.`}</AlertDescription>
+    </Alert>
+  );
 }
 
 export function SidebarUpdateArchitectureWarning() {

@@ -13699,76 +13699,23 @@
   "f98a3eced4876b0c": "Rozrywka i życie",
   "99787fcc8906b220": "Emoji",
   "9f218771174cc38d": "Monogram",
-  "d181b3bad4079daa": [["count", "plural", { "one": ["Napisano ", ["count"], " raport opinii T3"], "few": ["Napisano ", ["count"], " raporty opinii T3"], "many": ["Napisano ", ["count"], " raportów opinii T3"], "other": ["Napisano ", ["count"], " raportu opinii T3"] }]],
-  "e7c9da1231bedb7a": [["count", "plural", { "one": ["Próbowano napisać ", ["count"], " raport opinii T3"], "few": ["Próbowano napisać ", ["count"], " raporty opinii T3"], "many": ["Próbowano napisać ", ["count"], " raportów opinii T3"], "other": ["Próbowano napisać ", ["count"], " raportu opinii T3"] }]],
-  "99d5c1ebf7b55fa5": [["status", "select", { "completed": "Napisano opinię T3", "declined": "Odrzucono pisanie opinii T3", "failed": "Nie udało się napisać opinii T3", "inProgress": "Pisanie opinii T3", "other": "Pisanie opinii T3", "stopped": "Zatrzymano pisanie opinii T3" }]],
-  "7691b8f075264bbf": [["count", "plural", { "one": ["Przeszukano narzędzia T3 ", ["count"], " raz"], "few": ["Przeszukano narzędzia T3 ", ["count"], " razy"], "many": ["Przeszukano narzędzia T3 ", ["count"], " razy"], "other": ["Przeszukano narzędzia T3 ", ["count"], " razy"] }]],
-  "8da6d26f2524bdc3": [["count", "plural", { "one": ["Próbowano przeszukać narzędzia T3 ", ["count"], " raz"], "few": ["Próbowano przeszukać narzędzia T3 ", ["count"], " razy"], "many": ["Próbowano przeszukać narzędzia T3 ", ["count"], " razy"], "other": ["Próbowano przeszukać narzędzia T3 ", ["count"], " razy"] }]],
-  "0bbbf11cb77ddc50": [
-    ["status", "select", { "completed": "Przeszukano narzędzia T3", "declined": "Odrzucono przeszukiwanie narzędzi T3", "failed": "Nie udało się przeszukać narzędzi T3", "inProgress": "Przeszukiwanie narzędzi T3", "other": "Przeszukiwanie narzędzi T3", "stopped": "Zatrzymano przeszukiwanie narzędzi T3" }]
-  ],
-  "b4ed5e8267765416": [
-    ["count", "plural", { "few": ["Ustawiono widżety ekranu początkowego ", ["count"], " razy"], "many": ["Ustawiono widżety ekranu początkowego ", ["count"], " razy"], "one": ["Ustawiono widżet ekranu początkowego ", ["count"], " raz"], "other": ["Ustawiono widżety ekranu początkowego ", ["count"], " razy"] }]
-  ],
-  "47aa325158f38dbc": [
-    [
-      "count",
-      "plural",
-      {
-        "few": ["Próbowano ustawić widżety ekranu początkowego ", ["count"], " razy"],
-        "many": ["Próbowano ustawić widżety ekranu początkowego ", ["count"], " razy"],
-        "one": ["Próbowano ustawić widżet ekranu początkowego ", ["count"], " raz"],
-        "other": ["Próbowano ustawić widżety ekranu początkowego ", ["count"], " razy"]
-      }
-    ]
-  ],
-  "b987a78de71290c0": [
-    [
-      "count",
-      "plural",
-      {
-        "few": ["Wyświetlono listę widżetów ekranu początkowego ", ["count"], " razy"],
-        "many": ["Wyświetlono listę widżetów ekranu początkowego ", ["count"], " razy"],
-        "one": ["Wyświetlono listę widżetów ekranu początkowego ", ["count"], " raz"],
-        "other": ["Wyświetlono listę widżetów ekranu początkowego ", ["count"], " razy"]
-      }
-    ]
-  ],
-  "a08fea400d088350": [
-    [
-      "count",
-      "plural",
-      {
-        "few": ["Próbowano wyświetlić listę widżetów ekranu początkowego ", ["count"], " razy"],
-        "many": ["Próbowano wyświetlić listę widżetów ekranu początkowego ", ["count"], " razy"],
-        "one": ["Próbowano wyświetlić listę widżetów ekranu początkowego ", ["count"], " raz"],
-        "other": ["Próbowano wyświetlić listę widżetów ekranu początkowego ", ["count"], " razy"]
-      }
-    ]
-  ],
-  "08021c171417a26b": [
-    ["count", "plural", { "few": ["Usunięto widżety ekranu początkowego ", ["count"], " razy"], "many": ["Usunięto widżety ekranu początkowego ", ["count"], " razy"], "one": ["Usunięto widżet ekranu początkowego ", ["count"], " raz"], "other": ["Usunięto widżety ekranu początkowego ", ["count"], " razy"] }]
-  ],
-  "e80093ecda79faa5": [
-    [
-      "count",
-      "plural",
-      {
-        "few": ["Próbowano usunąć widżety ekranu początkowego ", ["count"], " razy"],
-        "many": ["Próbowano usunąć widżety ekranu początkowego ", ["count"], " razy"],
-        "one": ["Próbowano usunąć widżet ekranu początkowego ", ["count"], " raz"],
-        "other": ["Próbowano usunąć widżety ekranu początkowego ", ["count"], " razy"]
-      }
-    ]
-  ],
+  "d181b3bad4079daa": [["count", "plural", {"one": ["Napisano ", ["count"], " raport opinii T3"], "few": ["Napisano ", ["count"], " raporty opinii T3"], "many": ["Napisano ", ["count"], " raportów opinii T3"], "other": ["Napisano ", ["count"], " raportu opinii T3"]}]],
+  "e7c9da1231bedb7a": [["count", "plural", {"one": ["Próbowano napisać ", ["count"], " raport opinii T3"], "few": ["Próbowano napisać ", ["count"], " raporty opinii T3"], "many": ["Próbowano napisać ", ["count"], " raportów opinii T3"], "other": ["Próbowano napisać ", ["count"], " raportu opinii T3"]}]],
+  "99d5c1ebf7b55fa5": [["status", "select", {"completed": "Napisano opinię T3", "declined": "Odrzucono pisanie opinii T3", "failed": "Nie udało się napisać opinii T3", "inProgress": "Pisanie opinii T3", "other": "Pisanie opinii T3", "stopped": "Zatrzymano pisanie opinii T3"}]],
+  "7691b8f075264bbf": [["count", "plural", {"one": ["Przeszukano narzędzia T3 ", ["count"], " raz"], "few": ["Przeszukano narzędzia T3 ", ["count"], " razy"], "many": ["Przeszukano narzędzia T3 ", ["count"], " razy"], "other": ["Przeszukano narzędzia T3 ", ["count"], " razy"]}]],
+  "8da6d26f2524bdc3": [["count", "plural", {"one": ["Próbowano przeszukać narzędzia T3 ", ["count"], " raz"], "few": ["Próbowano przeszukać narzędzia T3 ", ["count"], " razy"], "many": ["Próbowano przeszukać narzędzia T3 ", ["count"], " razy"], "other": ["Próbowano przeszukać narzędzia T3 ", ["count"], " razy"]}]],
+  "0bbbf11cb77ddc50": [["status", "select", {"completed": "Przeszukano narzędzia T3", "declined": "Odrzucono przeszukiwanie narzędzi T3", "failed": "Nie udało się przeszukać narzędzi T3", "inProgress": "Przeszukiwanie narzędzi T3", "other": "Przeszukiwanie narzędzi T3", "stopped": "Zatrzymano przeszukiwanie narzędzi T3"}]],
+  "b4ed5e8267765416": [["count", "plural", {"few": ["Ustawiono widżety ekranu początkowego ", ["count"], " razy"], "many": ["Ustawiono widżety ekranu początkowego ", ["count"], " razy"], "one": ["Ustawiono widżet ekranu początkowego ", ["count"], " raz"], "other": ["Ustawiono widżety ekranu początkowego ", ["count"], " razy"]}]],
+  "47aa325158f38dbc": [["count", "plural", {"few": ["Próbowano ustawić widżety ekranu początkowego ", ["count"], " razy"], "many": ["Próbowano ustawić widżety ekranu początkowego ", ["count"], " razy"], "one": ["Próbowano ustawić widżet ekranu początkowego ", ["count"], " raz"], "other": ["Próbowano ustawić widżety ekranu początkowego ", ["count"], " razy"]}]],
+  "b987a78de71290c0": [["count", "plural", {"few": ["Wyświetlono listę widżetów ekranu początkowego ", ["count"], " razy"], "many": ["Wyświetlono listę widżetów ekranu początkowego ", ["count"], " razy"], "one": ["Wyświetlono listę widżetów ekranu początkowego ", ["count"], " raz"], "other": ["Wyświetlono listę widżetów ekranu początkowego ", ["count"], " razy"]}]],
+  "a08fea400d088350": [["count", "plural", {"few": ["Próbowano wyświetlić listę widżetów ekranu początkowego ", ["count"], " razy"], "many": ["Próbowano wyświetlić listę widżetów ekranu początkowego ", ["count"], " razy"], "one": ["Próbowano wyświetlić listę widżetów ekranu początkowego ", ["count"], " raz"], "other": ["Próbowano wyświetlić listę widżetów ekranu początkowego ", ["count"], " razy"]}]],
+  "08021c171417a26b": [["count", "plural", {"few": ["Usunięto widżety ekranu początkowego ", ["count"], " razy"], "many": ["Usunięto widżety ekranu początkowego ", ["count"], " razy"], "one": ["Usunięto widżet ekranu początkowego ", ["count"], " raz"], "other": ["Usunięto widżety ekranu początkowego ", ["count"], " razy"]}]],
+  "e80093ecda79faa5": [["count", "plural", {"few": ["Próbowano usunąć widżety ekranu początkowego ", ["count"], " razy"], "many": ["Próbowano usunąć widżety ekranu początkowego ", ["count"], " razy"], "one": ["Próbowano usunąć widżet ekranu początkowego ", ["count"], " raz"], "other": ["Próbowano usunąć widżety ekranu początkowego ", ["count"], " razy"]}]],
   "c9dfe145a351c5d0": "Widżet ekranu głównego",
   "f50e3d0a2b067ba7": "Widżety ekranu głównego nie są obsługiwane na tej platformie. Następna wersja aplikacji T3 Code na telefon pozwoli dodać ten widżet.",
   "a0a40e4f3b7652dd": [["label"], ": wpisy"],
   "6bfbb7478e35f0f6": "słownik",
-  "08af79b31299d04c": [
-    { "i": 1, "v": "v" },
-    { "t": "span", "i": 2, "c": [" przez ", { "i": 3, "v": "v" }] }
-  ],
+  "08af79b31299d04c": [{"i": 1, "v": "v"}, {"t": "span", "i": 2, "c": [" przez ", {"i": 3, "v": "v"}]}],
   "1d39176684bf17b3": "Nie udało się wstawić instrukcji umiejętności. Wybierz kompletny, czytelny lokalny plik umiejętności.",
   "c626556267b04869": "Nie wysłano podyktowanej wiadomości. Zabezpiecz lub usuń klucze w pierwotnej wersji roboczej i wyślij ponownie.",
   "215ec8bfe5df602c": "Nadal trwa wstawianie instrukcji umiejętności do tej wiadomości.",
@@ -13785,9 +13732,9 @@
   "639231705b9eebf8": "Wybrany login nie jest już zalogowany, więc używane jest konto domyślne.",
   "cdea84304882e4b6": ["Login, jako który odczytywane i zapisywane są pull requesty w ", ["repository"], ". Domyślne podąża za właścicielem ", ["owner"], " w ustawieniach Kontroli wersji."],
   "a21254b9f28477f8": ["Konto ", ["label"], " dla ", ["repository"]],
-  "ee6b90e6f14ca6b5": ["Domyślne (", { "t": "RedactedLogin", "i": 1 }, ")"],
+  "ee6b90e6f14ca6b5": ["Domyślne (", {"t": "RedactedLogin", "i": 1}, ")"],
   "affaa9baf4210546": "Domyślne",
-  "9074ac3bf0bf490a": ["Ten login nie jest już zalogowany, więc ", { "i": 1, "v": "v" }, " używa konta domyślnego."],
+  "9074ac3bf0bf490a": ["Ten login nie jest już zalogowany, więc ", {"i": 1, "v": "v"}, " używa konta domyślnego."],
   "4e1b110c75783939": "Usuń nadpisanie",
   "8c55d525001ecbb6": "Właściciele repozytoriów",
   "4e15e440ba9dc3f5": "Repozytoria",
@@ -13807,15 +13754,15 @@
   "8077d6efcae6cf94": "Wczytywanie zgłoszeń",
   "cd87cdd348f8dc82": "Nie udało się wczytać zgłoszeń",
   "8d152cc8a5489b5d": "Wartość",
-  "9f42ea1a264a99bd": ["Otwarto ", ["unit", "select", { "hours": [["count"], "h temu"], "minutes": [["count"], "m temu"], "now": "właśnie teraz", "other": [["count"], "d temu"] }]],
-  "dd64ea6549b72a54": ["Zamknięto ", ["unit", "select", { "hours": [["count"], "h temu"], "minutes": [["count"], "m temu"], "now": "właśnie teraz", "other": [["count"], "d temu"] }]],
-  "0ae5631a48a3f69f": ["Zaktualizowano ", ["unit", "select", { "hours": [["count"], "h temu"], "minutes": [["count"], "m temu"], "now": "właśnie teraz", "other": [["count"], "d temu"] }]],
-  "9da2c420fd6b4f71": ["Żądanie ", ["unit", "select", { "hours": [["count"], "h temu"], "minutes": [["count"], "m temu"], "now": "właśnie teraz", "other": [["count"], "d temu"] }]],
-  "6788f89a9d8b676d": ["zapytano ", ["unit", "select", { "hours": [["count"], "h temu"], "minutes": [["count"], "m temu"], "now": "właśnie teraz", "other": [["count"], "d temu"] }]],
-  "82db057fe2984d62": ["odpowiedziano ", ["unit", "select", { "hours": [["count"], "h temu"], "minutes": [["count"], "m temu"], "now": "właśnie teraz", "other": [["count"], "d temu"] }]],
-  "87b26e723e2264c4": ["przez ciebie, ", ["unit", "select", { "hours": [["count"], "h temu"], "minutes": [["count"], "m temu"], "now": "właśnie teraz", "other": [["count"], "d temu"] }]],
-  "f1acf6250b2122a1": ["przez ", ["who"], ", ", ["unit", "select", { "hours": [["count"], "h temu"], "minutes": [["count"], "m temu"], "now": "właśnie teraz", "other": [["count"], "d temu"] }]],
-  "0423fedc1a75d222": [["workflow"], " · uruchomiono ", ["unit", "select", { "hours": [["count"], "h temu"], "minutes": [["count"], "m temu"], "now": "właśnie teraz", "other": [["count"], "d temu"] }]],
+  "9f42ea1a264a99bd": ["Otwarto ", ["unit", "select", {"hours": [["count"], "h temu"], "minutes": [["count"], "m temu"], "now": "właśnie teraz", "other": [["count"], "d temu"]}]],
+  "dd64ea6549b72a54": ["Zamknięto ", ["unit", "select", {"hours": [["count"], "h temu"], "minutes": [["count"], "m temu"], "now": "właśnie teraz", "other": [["count"], "d temu"]}]],
+  "0ae5631a48a3f69f": ["Zaktualizowano ", ["unit", "select", {"hours": [["count"], "h temu"], "minutes": [["count"], "m temu"], "now": "właśnie teraz", "other": [["count"], "d temu"]}]],
+  "9da2c420fd6b4f71": ["Żądanie ", ["unit", "select", {"hours": [["count"], "h temu"], "minutes": [["count"], "m temu"], "now": "właśnie teraz", "other": [["count"], "d temu"]}]],
+  "6788f89a9d8b676d": ["zapytano ", ["unit", "select", {"hours": [["count"], "h temu"], "minutes": [["count"], "m temu"], "now": "właśnie teraz", "other": [["count"], "d temu"]}]],
+  "82db057fe2984d62": ["odpowiedziano ", ["unit", "select", {"hours": [["count"], "h temu"], "minutes": [["count"], "m temu"], "now": "właśnie teraz", "other": [["count"], "d temu"]}]],
+  "87b26e723e2264c4": ["przez ciebie, ", ["unit", "select", {"hours": [["count"], "h temu"], "minutes": [["count"], "m temu"], "now": "właśnie teraz", "other": [["count"], "d temu"]}]],
+  "f1acf6250b2122a1": ["przez ", ["who"], ", ", ["unit", "select", {"hours": [["count"], "h temu"], "minutes": [["count"], "m temu"], "now": "właśnie teraz", "other": [["count"], "d temu"]}]],
+  "0423fedc1a75d222": [["workflow"], " · uruchomiono ", ["unit", "select", {"hours": [["count"], "h temu"], "minutes": [["count"], "m temu"], "now": "właśnie teraz", "other": [["count"], "d temu"]}]],
   "945d51eefb352167": "Gość wysłał wiadomość do tego wątku. Przejrzyj ją, zanim uśpisz wątek.",
   "1e7db752035af50b": "Ten wątek wciąż rozpoczyna turę. Spróbuj ponownie, gdy będzie działał.",
   "0a3aced20df43c2c": "Dodać maszynę do T3 Connect?",
@@ -13835,7 +13782,7 @@
   "2a2edb6abfed5ac8": "Połącz to środowisko, aby zarządzać tym, kto ma do niego dostęp.",
   "084c575a3deafc62": "To połączenie nie ma uprawnienia do zarządzania dostępem.",
   "05eafb32f5469017": "Unieważniono dostęp wszystkich innych urządzeń",
-  "7a3fbaac3170fbda": [["count", "plural", { "one": [["count"], " sesja"], "few": [["count"], " sesje"], "many": [["count"], " sesji"], "other": [["count"], " sesji"] }]],
+  "7a3fbaac3170fbda": [["count", "plural", {"one": [["count"], " sesja"], "few": [["count"], " sesje"], "many": [["count"], " sesji"], "other": [["count"], " sesji"]}]],
   "346112031bda707f": "Teraz połączony",
   "02bd7fbe438241b8": ["Ostatnie połączenie: ", ["time"]],
   "1af78ee204448b39": ["Unieważnij (", ["count"], ")"],
@@ -13949,5 +13896,13 @@
   "bb1270b2126e33f3": ["W środowiskach: ", ["count"]],
   "7411bdeb7cecff5d": ["Wylogować wszystkich pozostałych klientów na ", ["environment"], "?"],
   "a3ba97233cdeb61c": ["Wylogować wszystkich pozostałych klientów w środowiskach (", ["count"], ")?"],
-  "5effc6199cade99e": ["Połączenia z innych komputerów przestaną działać: ", ["machines"], "."]
+  "5effc6199cade99e": ["Połączenia z innych komputerów przestaną działać: ", ["machines"], "."],
+  "ca7f5a667e7b7ddd": "Liczba tokenów wyjściowych na sekundę z maksymalnie 5 ostatnich pomiarów",
+  "2c6e3c9e00c84d59": "Udział danych wejściowych z pamięci podręcznej w ostatnim zgłoszonym żądaniu lub turze",
+  "517bdc3c3b458828": [["speed"], " tok/s"],
+  "101377225b60ffe1": [["percent"], " z pamięci podręcznej"],
+  "7107d7dbaf7d121d": "Szacowana szybkość ostatniego wywołania modelu",
+  "00557895afca4fe8": "Czas obejmuje wywołania narzędzi",
+  "f95a9cb9a431c14d": "Własny interfejs jest nieaktualny",
+  "0d9a336bf2c1ee8c": ["Wykonaj rebase z Nightly ", ["base"], " na ", ["current"], " i ponownie zbuduj interfejs."]
 }

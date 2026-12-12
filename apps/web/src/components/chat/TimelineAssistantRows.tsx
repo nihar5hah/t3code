@@ -8,13 +8,21 @@ import {
 } from "../../speech/readAloudHighlight";
 import { shouldPreserveAssistantLineBreaks } from "@t3tools/shared/assistantInsights";
 import { MessageId, type TurnItemId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import { formatModelSlugName } from "@t3tools/shared/model";
+import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
+import { formatPercent } from "@t3tools/shared/usageFormat";
+import { parseThreadKey, threadKey } from "@t3tools/client-runtime/state/entities";
+import { useAtomValue } from "@effect/atom-react";
+import * as Arr from "effect/Array";
+import { Atom } from "effect/reactivity";
 import { canForkProjectedAssistantItem } from "@t3tools/client-runtime/state/thread-workflows";
 import {
   agentDelegateWorktrees,
   agentGitDirectories,
   agentWorkingDirectories,
 } from "@t3tools/client-runtime/workspace-basename-lookup";
-import { T, useGT, useMessages } from "gt-react";
+import { T, useGT, useLocale, useMessages } from "gt-react";
 import { use, useState } from "react";
 import { type ChatMessage } from "../../types";
 import ChatMarkdown from "../ChatMarkdown";
@@ -34,6 +42,10 @@ import { cn } from "~/lib/utils";
 import { formatChatTimestampTooltip, formatDayAwareTimestamp } from "../../timestampFormat";
 import { readEnvironmentThreadsWithFamily, readThreadTurnItems } from "../../state/entities";
 import { useV2ItemSupport } from "../../state/v2ItemSupport";
+import { environmentThreadDetails } from "../../state/threads";
+import { serverEnvironment } from "../../state/server";
+import { getTriggerDisplayModelName } from "./providerIconUtils";
+import { responseStats } from "./tokenStats";
 import { TimelineRowCtx, TimelineRowActivityCtx, type TimelineRow } from "./timelineRowContext";
 import { MESSAGE_HEADING_LEVEL, MessageAuthorHeading } from "./TimelineRowParts";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
@@ -263,6 +275,88 @@ export function AssistantMetaTimelineRow({
   );
 }
 
+// Group once per timeline change so each mounted footer only reads its own run.
+const itemsByRun = Atom.family((key: string) =>
+  Atom.make((get) =>
+    Arr.groupBy(
+      get(environmentThreadDetails.quietVisibleTurnItemsAtom(parseThreadKey(key))),
+      ({ item }) => item.runId ?? "",
+    ),
+  ).pipe(Atom.setIdleTTL(0), Atom.withLabel("timeline:response-items")),
+);
+
+function AssistantResponseStats({
+  threadRef,
+  sourceItemId,
+}: {
+  threadRef: ScopedThreadRef;
+  sourceItemId: TurnItemId;
+}) {
+  const gt = useGT();
+  const m = useMessages();
+  const locale = useLocale();
+  const {
+    run,
+    providerThread,
+    providerTurn: turn,
+  } = useV2ItemSupport({
+    environmentId: threadRef.environmentId,
+    sourceThreadId: threadRef.threadId,
+    sourceItemId,
+  });
+  const entries = useAtomValue(itemsByRun(threadKey(threadRef)), (runs) => run && runs[run.id]);
+  const slug = turn?.model ?? run?.modelSelection.model;
+  const label = useAtomValue(
+    serverEnvironment.providersValueAtom(threadRef.environmentId),
+    (providers) => {
+      if (!slug) return null;
+      const instance = providerThread?.providerInstanceId ?? run?.providerInstanceId;
+      const provider = providers?.find((entry) => entry.instanceId === instance);
+      const model = provider?.models.find((option) => option.slug === slug);
+      return getTriggerDisplayModelName(
+        model ?? { slug, name: formatModelSlugName(slug) },
+        providerThread?.driver,
+      );
+    },
+  );
+  if (
+    !turn ||
+    run?.status !== "completed" ||
+    (run.activeAttemptId && turn.runAttemptId && run.activeAttemptId !== turn.runAttemptId)
+  ) {
+    return null;
+  }
+  const stats = responseStats(providerThread?.driver, turn, entries ?? []);
+  if (!stats) return null;
+  const details = [
+    label,
+    stats.tokensPerSecond !== null
+      ? gt`${{ speed: Math.round(stats.tokensPerSecond) }} tok/s`
+      : null,
+    stats.cacheHitPercent !== null
+      ? gt`${{ percent: formatPercent(stats.cacheHitPercent / 100, 1, locale) }} cache`
+      : null,
+    stats.durationMs !== null ? formatDuration(stats.durationMs, m) : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  if (!details) return null;
+  return (
+    <SharedTooltipTrigger
+      render={<span className="min-w-0 truncate text-muted-foreground" />}
+      label={
+        <>
+          <p>{details}</p>
+          {stats.tokensPerSecond !== null && <p>{gt`Estimated speed of the final model call`}</p>}
+          {stats.durationMs !== null && <p>{gt`Elapsed time includes tool calls`}</p>}
+        </>
+      }
+    >
+      {details}
+    </SharedTooltipTrigger>
+  );
+}
+
 function AssistantMessageMeta({
   className,
   projectedItem,
@@ -284,7 +378,7 @@ function AssistantMessageMeta({
   return (
     <div
       className={cn(
-        "flex items-center gap-2 text-xs tabular-nums transition-opacity duration-200",
+        "flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs tabular-nums transition-opacity duration-200",
         alwaysVisible
           ? "opacity-100"
           : "opacity-0 pointer-coarse:opacity-100 focus-within:opacity-100 group-hover/assistant:opacity-100 has-[[aria-describedby]]:opacity-100",
@@ -313,6 +407,19 @@ function AssistantMessageMeta({
           windowsDrivePaths={ctx.windowsDrivePaths}
         />
       )}
+      {!copyStreaming &&
+      !message.streaming &&
+      ctx.threadRef &&
+      projectedItem?.sourceThreadId === ctx.threadRef.threadId &&
+      projectedItem.item.type === "assistant_message" &&
+      projectedItem.item.status === "completed" &&
+      projectedItem.item.delivery !== "async" &&
+      (projectedItem.item.phase === undefined || projectedItem.item.phase === "final_answer") ? (
+        <AssistantResponseStats
+          threadRef={ctx.threadRef}
+          sourceItemId={projectedItem.sourceItemId}
+        />
+      ) : null}
       {!message.streaming && (
         <SharedTooltipTrigger
           render={<p className="text-muted-foreground text-xs tabular-nums" />}
