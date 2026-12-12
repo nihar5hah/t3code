@@ -288,20 +288,6 @@ function EffortMotion({
       data-ultracode={ultracode || undefined}
     >
       <span ref={lightRef} data-effort-light />
-      <svg
-        data-effort-wave
-        viewBox="0 0 600 26"
-        preserveAspectRatio="none"
-        fill="none"
-        stroke="currentColor"
-      >
-        <path
-          d="M0 13c68 -27 132 27 200 0s132 27 200 0s132 27 200 0"
-          strokeWidth="9"
-          opacity=".08"
-        />
-        <path d="M0 13c68 -27 132 27 200 0s132 27 200 0s132 27 200 0" opacity=".65" />
-      </svg>
       {provider === "claudeAgent" ? (
         <span data-effort-blooms>
           <span>✳︎</span>
@@ -322,6 +308,7 @@ function EffortMotion({
       <span data-effort-stars />
       <span data-effort-stars />
       {boost && <span data-effort-boost />}
+      <span data-effort-dim />
     </div>
   );
 }

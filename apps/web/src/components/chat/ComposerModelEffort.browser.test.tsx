@@ -213,18 +213,19 @@ it.each(["codex", "claudeAgent"])("keeps %s effort and Fast independent", async 
   const track = () => screen.container.querySelector(`[data-effort-track="${driver}"]`);
   expect(track()?.getAttribute("data-speed")).toBe("fast");
   expect(track()?.querySelector("[data-effort-boost]")).toBeTruthy();
-  const wave = track()!.querySelector("[data-effort-wave]")!;
-  const [loop] = wave.getAnimations();
+  const light = track()!.querySelector("[data-effort-light]")!;
+  const [loop] = light.getAnimations();
   await loop!.ready;
   const mediumSpeed = loop!.playbackRate;
   await userEvent.click(screen.getByRole("button", { name: "high", exact: true }));
   // A pick commits after the thumb's glide, so the track changes a moment later.
   await expect.poll(() => track()?.getAttribute("data-level")).toBe("high");
   await loop!.ready;
-  expect(track()!.querySelector("[data-effort-wave]")).toBe(wave);
-  expect(wave.getAnimations()).toContain(loop);
+  expect(track()!.querySelector("[data-effort-light]")).toBe(light);
+  expect(light.getAnimations()).toContain(loop);
   expect(loop!.playbackRate).toBeGreaterThan(mediumSpeed);
-  expect(getComputedStyle(track()!, "::after").content).toBe("none");
+  expect(track()!.querySelector("[data-effort-dim]")).toBeTruthy();
+  expect(track()!.querySelector("[data-effort-wave]")).toBeNull();
   await userEvent.click(screen.getByRole("button", { name: end, exact: true }));
   await expect.poll(() => track()?.getAttribute("data-level")).toBe(end);
   expect(

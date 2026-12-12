@@ -119,6 +119,7 @@ export function StepSlider(props: {
       }
     >
       <Slider.Control
+        data-effort-dragging={props.trackArt && dragging ? "" : undefined}
         onPointerMove={(event) => {
           const box = event.currentTarget.getBoundingClientRect();
           const ratio = (event.clientX - box.left - EDGE_PX) / (box.width - EDGE_PX * 2);
@@ -178,9 +179,9 @@ export function StepSlider(props: {
             className={cn(
               "flex size-5 items-center justify-center rounded-lg bg-linear-to-b from-white to-zinc-25 shadow-md ring-1 ring-black/25 transition-[inset-inline-start,scale] duration-200 ease-out",
               props.trackArt
-                ? "size-6 rounded-full motion-reduce:transition-none focus-within:ring-2 focus-within:ring-inset focus-within:ring-ring"
+                ? "size-7 rounded-full ring-0 motion-reduce:transition-none has-focus-visible:ring-2 has-focus-visible:ring-inset has-focus-visible:ring-ring"
                 : "group-data-dragging/step:scale-106 group-data-dragging/step:transition-[scale]",
-              props.trackArt && dragPosition !== null && "transition-none",
+              props.trackArt && dragging && "transition-none",
               unset && "opacity-0",
             )}
           >

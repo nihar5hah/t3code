@@ -41,19 +41,6 @@
   animation: effort-light 4.8s ease-in-out infinite alternate;
 }
 
-/* Keep the same curve as the thumb moves. One third of the strip is a full period. */
-[data-effort-wave] {
-  position: absolute;
-  width: 150%;
-  height: 100%;
-  scale: 1 calc(0.32 + var(--progress) * 0.86);
-  opacity: calc(0.32 + var(--progress) * 0.44);
-  transition:
-    scale 320ms ease-out,
-    opacity 320ms ease-out;
-  animation: effort-scroll 5.6s linear infinite;
-}
-
 [data-effort-stars] {
   position: absolute;
   inset: 0 -132px 0 0;
@@ -148,7 +135,7 @@
   }
 }
 
-/* A second, faster plane of short highlights, travelling with the wave. */
+/* A second, faster plane of short highlights, travelling with the stars. */
 [data-effort-boost] {
   position: absolute;
   inset: 0 -132px 0 0;
@@ -163,6 +150,20 @@
   animation: effort-stars 1.48s linear infinite;
 }
 
+/* The thumb covers the entire boundary between the bright and dim halves. */
+[data-effort-dim] {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  inset-inline-start: calc(var(--edge) + (100% - var(--edge) * 2) * var(--progress));
+  z-index: 2;
+  background: rgb(14 13 22 / 0.74);
+  transition: inset-inline-start 200ms cubic-bezier(0, 0, 0.2, 1);
+}
+[data-effort-dragging] [data-effort-dim] {
+  transition: none;
+}
+
 @keyframes effort-light {
   from {
     transform: translateX(-20%);
@@ -171,14 +172,6 @@
   to {
     transform: translateX(20%);
     opacity: 0.82;
-  }
-}
-@keyframes effort-scroll {
-  from {
-    transform: translateX(-33.333333%);
-  }
-  to {
-    transform: translateX(0);
   }
 }
 @keyframes effort-stars {
