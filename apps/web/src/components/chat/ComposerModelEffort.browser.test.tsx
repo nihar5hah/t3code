@@ -218,13 +218,15 @@ it.each(["codex", "claudeAgent"])("keeps %s effort and Fast independent", async 
   await loop!.ready;
   const mediumSpeed = loop!.playbackRate;
   await userEvent.click(screen.getByRole("button", { name: "high", exact: true }));
+  // A pick commits after the thumb's glide, so the track changes a moment later.
+  await expect.poll(() => track()?.getAttribute("data-level")).toBe("high");
   await loop!.ready;
   expect(track()!.querySelector("[data-effort-wave]")).toBe(wave);
   expect(wave.getAnimations()).toContain(loop);
   expect(loop!.playbackRate).toBeGreaterThan(mediumSpeed);
   expect(getComputedStyle(track()!, "::after").content).toBe("none");
   await userEvent.click(screen.getByRole("button", { name: end, exact: true }));
-  expect(track()?.getAttribute("data-level")).toBe(end);
+  await expect.poll(() => track()?.getAttribute("data-level")).toBe(end);
   expect(
     track()?.querySelector(codex ? "[data-effort-loop]" : "[data-effort-blooms]"),
   ).toBeTruthy();

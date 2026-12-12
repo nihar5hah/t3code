@@ -27,7 +27,7 @@ import {
   SlidersHorizontalIcon,
   WorkflowIcon,
 } from "lucide-react";
-import { type ReactNode, use, useRef, useState } from "react";
+import { type ReactNode, use, useLayoutEffect, useRef, useState } from "react";
 
 import { useComposerDraftStore } from "~/composerDraftStore";
 import { m, type MessageResolver } from "~/i18n/messages";
@@ -267,13 +267,16 @@ function EffortMotion({
 }) {
   const speed = boost === "ultrafast" ? 2.2 : boost ? 1.5 : 1;
   const rate = (effortRates.get(level) ?? 0.75) * speed;
-  function syncPlayback(light: HTMLSpanElement | null) {
-    const track = light?.parentElement;
+  const lightRef = useRef<HTMLSpanElement>(null);
+  // getAnimations flushes styles, so it runs only when the rate changes, not on every render.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- retimes the running CSS animations in place, which CSS cannot do without restarting them
+  useLayoutEffect(() => {
+    const track = lightRef.current?.parentElement;
     if (!track) return;
     for (const loop of track.getAnimations({ subtree: true })) {
       if (loop instanceof CSSAnimation) loop.updatePlaybackRate(rate);
     }
-  }
+  }, [rate]);
 
   return (
     <div
@@ -284,7 +287,7 @@ function EffortMotion({
       data-speed={boost ?? undefined}
       data-ultracode={ultracode || undefined}
     >
-      <span ref={syncPlayback} data-effort-light />
+      <span ref={lightRef} data-effort-light />
       <svg
         data-effort-wave
         viewBox="0 0 600 26"

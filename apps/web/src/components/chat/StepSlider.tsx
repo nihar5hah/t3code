@@ -1,12 +1,14 @@
 import { Slider } from "@base-ui/react/slider";
 import type { LucideIcon } from "lucide-react";
-import { type CSSProperties, type ReactNode, useState } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useEffectEvent, useState } from "react";
 
 import { cn } from "~/lib/utils";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
 const UNITS_PER_STEP = 100;
 const EDGE_PX = 13;
+/** The thumb's glide (`duration-200`). A pick commits after it, so the commit's re-render cannot stutter it. */
+const GLIDE_MS = 200;
 const STOP_POSITION = "left-[calc(var(--edge)+(100%-var(--edge)*2)*var(--at))]";
 
 export interface StepChoice {
@@ -42,7 +44,10 @@ export function StepSlider(props: {
   children?: (choice: StepChoice, previewing: boolean) => ReactNode;
 }) {
   const { choices } = props;
-  const found = choices.findIndex((choice) => choice.id === props.value);
+  // The pick shows at once; the owner hears of it after the glide or the drag, or on unmount.
+  const [pendingId, setPendingId] = useState<string | null>(null);
+  const shownValue = pendingId ?? props.value;
+  const found = choices.findIndex((choice) => choice.id === shownValue);
   const unset = found < 0;
   const index = unset
     ? Math.max(
@@ -61,8 +66,22 @@ export function StepSlider(props: {
   const previewIndex = dragPosition === null ? (hoverIndex ?? shown) : shown;
   const pick = (next: number) => {
     const choice = choices[Math.min(Math.max(next, 0), choices.length - 1)];
-    if (choice && !choice.disabled && choice.id !== props.value) props.onChange(choice.id);
+    if (choice && !choice.disabled && choice.id !== shownValue) setPendingId(choice.id);
   };
+  const commit = useEffectEvent(() => {
+    if (pendingId === null) return;
+    if (pendingId !== props.value) props.onChange(pendingId);
+    setPendingId(null);
+  });
+  const dragging = dragPosition !== null;
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- defers the owner's pick, whose re-render is heavy, until the thumb's glide or the drag ends
+  useEffect(() => {
+    if (pendingId === null || dragging) return;
+    const timer = window.setTimeout(commit, GLIDE_MS);
+    return () => window.clearTimeout(timer);
+  }, [pendingId, dragging]);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- a picker closed mid-glide must still save its pick
+  useEffect(() => () => commit(), []);
   const step = (direction: number) => {
     for (let at = index + direction; at >= 0 && at < choices.length; at += direction) {
       if (!choices[at]?.disabled) return pick(at);
