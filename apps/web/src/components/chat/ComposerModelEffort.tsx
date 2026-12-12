@@ -34,6 +34,7 @@ import { m, type MessageResolver } from "~/i18n/messages";
 import type { ProviderInstanceEntry } from "~/providerInstances";
 import { getProviderModelCapabilities } from "~/providerModels";
 import { cn } from "~/lib/utils";
+import { observeVisibleAnimation } from "~/lib/visibleAnimation";
 import {
   Menu,
   MenuGroup,
@@ -51,6 +52,8 @@ import { EffortGlyph, FastBolt, resolveEffortGlyph } from "./EffortGlyph";
 import { ModelPickerEffortContext, type ModelEffortLevels } from "./ModelPickerContent";
 import { DockedPickerContext } from "./ProviderModelPicker";
 import { StepSlider } from "./StepSlider";
+import { getTraitsSpeedDisplay } from "./TraitsSpeed";
+import "./effortTrack.css";
 import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
 import {
   getTraitsSectionVisibility,
@@ -239,6 +242,87 @@ function NoEffortRow() {
   );
 }
 
+// All levels share the same moving layers. Changing their duration would jump the loop.
+const effortRates = new Map([
+  ["minimal", 0.55],
+  ["low", 0.65],
+  ["medium", 0.85],
+  ["high", 1],
+  ["xhigh", 1.2],
+  ["max", 1.45],
+  ["ultra", 1.7],
+  ["persistent", 1],
+]);
+
+function EffortMotion({
+  level,
+  provider,
+  boost,
+  ultracode,
+}: {
+  level: string;
+  provider: string;
+  boost: "fast" | "ultrafast" | null | undefined;
+  ultracode: boolean;
+}) {
+  const speed = boost === "ultrafast" ? 2.2 : boost ? 1.5 : 1;
+  const rate = (effortRates.get(level) ?? 0.75) * speed;
+  function syncPlayback(light: HTMLSpanElement | null) {
+    const track = light?.parentElement;
+    if (!track) return;
+    for (const loop of track.getAnimations({ subtree: true })) {
+      if (loop instanceof CSSAnimation) loop.updatePlaybackRate(rate);
+    }
+  }
+
+  return (
+    <div
+      aria-hidden="true"
+      ref={observeVisibleAnimation}
+      data-effort-track={provider}
+      data-level={level}
+      data-speed={boost ?? undefined}
+      data-ultracode={ultracode || undefined}
+    >
+      <span ref={syncPlayback} data-effort-light />
+      <svg
+        data-effort-wave
+        viewBox="0 0 600 26"
+        preserveAspectRatio="none"
+        fill="none"
+        stroke="currentColor"
+      >
+        <path
+          d="M0 13c68 -27 132 27 200 0s132 27 200 0s132 27 200 0"
+          strokeWidth="9"
+          opacity=".08"
+        />
+        <path d="M0 13c68 -27 132 27 200 0s132 27 200 0s132 27 200 0" opacity=".65" />
+      </svg>
+      {provider === "claudeAgent" ? (
+        <span data-effort-blooms>
+          <span>✳︎</span>
+          <span>✧</span>
+          <span>✳︎</span>
+          <span>✧</span>
+          <span>✳︎</span>
+        </span>
+      ) : (
+        <span data-effort-loop>
+          <svg width="68" height="24" viewBox="-34 -12 68 24" fill="none">
+            <path d="M0 0 C-40 -32 -40 32 0 0 S40 32 0 0" stroke="currentColor" strokeWidth="1.5" />
+          </svg>
+          <span />
+          <span />
+        </span>
+      )}
+      <span data-effort-stars />
+      <span data-effort-stars />
+      {boost && <span data-effort-boost />}
+    </div>
+  );
+}
+
 function EffortControl(props: { traits: TraitsSelectionInput }) {
   const gt = useGT();
   const messages = useMessages();
@@ -260,6 +344,37 @@ function EffortControl(props: { traits: TraitsSelectionInput }) {
     );
   }
   if (!effort) return <NoEffortRow />;
+  const { provider } = props.traits;
+  const { speedSelect, fastToggle, ultracodeToggle } = splitSpeed(
+    traits.selectDescriptors,
+    traits.booleanDescriptors,
+  );
+  const speed =
+    fastToggle ??
+    (speedSelect && { ...speedSelect, currentValue: traits.selectValue(speedSelect) });
+  const boost = speed && getTraitsSpeedDisplay(speed, messages)?.speedIcon;
+  const value =
+    effort.kind === "boolean"
+      ? effort.descriptor.currentValue === true
+        ? "on"
+        : "off"
+      : traits.selectValue(effort.descriptor);
+  const trackArt =
+    provider === "codex" || provider === "claudeAgent" ? (
+      <EffortMotion
+        key={provider}
+        provider={provider}
+        level={value.toLowerCase()}
+        boost={boost}
+        ultracode={ultracodeToggle?.currentValue === true}
+      />
+    ) : null;
+  const thumbArt =
+    trackArt && boost ? (
+      <span aria-hidden="true" className="text-black">
+        <FastBolt ultra={boost === "ultrafast"} />
+      </span>
+    ) : null;
   if (effort.kind === "boolean") {
     const { descriptor } = effort;
     return (
@@ -269,7 +384,9 @@ function EffortControl(props: { traits: TraitsSelectionInput }) {
           { id: "off", label: gt({ context: "option state" })`Off` },
           { id: "on", label: gt({ context: "option state" })`On` },
         ]}
-        value={descriptor.currentValue === true ? "on" : "off"}
+        value={value}
+        trackArt={trackArt}
+        thumbArt={thumbArt}
         toneAt={heatColor}
         onChange={(id) => traits.changeBoolean(descriptor.id, id === "on")}
       />
@@ -284,7 +401,6 @@ function EffortControl(props: { traits: TraitsSelectionInput }) {
       <NoEffortRow />
     );
   }
-  const value = traits.selectValue(descriptor);
   const locked =
     descriptor.id === traits.primarySelectDescriptor?.id && traits.ultrathinkInBodyText;
   return (
@@ -299,6 +415,8 @@ function EffortControl(props: { traits: TraitsSelectionInput }) {
         choices={choices}
         value={value}
         offScaleLabel={descriptor.options.find((option) => option.id === value)?.label}
+        trackArt={trackArt}
+        thumbArt={thumbArt}
         disabled={locked}
         toneAt={heatColor}
         onChange={(id) => traits.changeSelect(descriptor, id)}

@@ -113,9 +113,10 @@ function traitsInput(
   catalog: ReadonlyArray<ServerProviderModel>,
   modelOptions: ReadonlyArray<ProviderOptionSelection>,
   onModelOptionsChange: (next: ReadonlyArray<ProviderOptionSelection> | undefined) => void,
+  provider = "acpRegistry",
 ): TraitsSelectionInput {
   return {
-    provider: ProviderDriverKind.make("acpRegistry"),
+    provider: ProviderDriverKind.make(provider),
     instanceId: ProviderInstanceId.make("devin"),
     models: catalog,
     model: "fusion",
@@ -124,10 +125,15 @@ function traitsInput(
   };
 }
 
-function Picker(props: { catalog?: ReadonlyArray<ServerProviderModel> }) {
+function Picker(props: { catalog?: ReadonlyArray<ServerProviderModel>; provider?: string }) {
   const [options, setOptions] = useState<ReadonlyArray<ProviderOptionSelection>>([]);
   const [mode, setMode] = useState<RuntimeMode>("full-access");
-  const traits = traitsInput(props.catalog ?? models, options, (next) => setOptions(next ?? []));
+  const traits = traitsInput(
+    props.catalog ?? models,
+    options,
+    (next) => setOptions(next ?? []),
+    props.provider,
+  );
   return (
     <>
       <ComposerEffortSection traits={traits} />
@@ -149,6 +155,7 @@ it("puts an agent's reasoning on the slider and its other options in the footer"
   await expect.element(status).toHaveTextContent("");
 
   const slider = screen.getByRole("slider", { name: "Thinking" });
+  expect(screen.container.querySelector("[data-effort-track]")).toBeNull();
   await expect.element(slider).toHaveAttribute("aria-valuetext", "Medium");
   const knob = slider.element().parentElement!;
   const knobBox = knob.getBoundingClientRect();
@@ -182,6 +189,53 @@ it("puts an agent's reasoning on the slider and its other options in the footer"
     .element(screen.getByRole("button", { name: "Session Mode: Plan" }))
     .toBeInTheDocument();
   await expect.element(page.getByRole("menuitemradio")).not.toBeInTheDocument();
+});
+
+it.each(["codex", "claudeAgent"])("keeps %s effort and Fast independent", async (driver) => {
+  const codex = driver === "codex";
+  const end = codex ? "persistent" : "max";
+  const optionDescriptors = [
+    {
+      type: "select" as const,
+      id: codex ? "reasoningEffort" : "effort",
+      label: "Reasoning",
+      currentValue: "medium",
+      options: ["medium", "high", end].map((id) => ({ id, label: id })),
+    },
+    codex
+      ? codexModels[0]!.capabilities!.optionDescriptors!.find((d) => d.id === "serviceTier")!
+      : { type: "boolean" as const, id: "fastMode", label: "Fast", currentValue: true },
+  ];
+  const catalog = [{ ...models[0]!, capabilities: createModelCapabilities({ optionDescriptors }) }];
+  await using screen = await render(<Picker catalog={catalog} provider={driver} />, {
+    router: false,
+  }); // no routes involved
+  const track = () => screen.container.querySelector(`[data-effort-track="${driver}"]`);
+  expect(track()?.getAttribute("data-speed")).toBe("fast");
+  expect(track()?.querySelector("[data-effort-boost]")).toBeTruthy();
+  const wave = track()!.querySelector("[data-effort-wave]")!;
+  const [loop] = wave.getAnimations();
+  await loop!.ready;
+  const mediumSpeed = loop!.playbackRate;
+  await userEvent.click(screen.getByRole("button", { name: "high", exact: true }));
+  await loop!.ready;
+  expect(track()!.querySelector("[data-effort-wave]")).toBe(wave);
+  expect(wave.getAnimations()).toContain(loop);
+  expect(loop!.playbackRate).toBeGreaterThan(mediumSpeed);
+  expect(getComputedStyle(track()!, "::after").content).toBe("none");
+  await userEvent.click(screen.getByRole("button", { name: end, exact: true }));
+  expect(track()?.getAttribute("data-level")).toBe(end);
+  expect(
+    track()?.querySelector(codex ? "[data-effort-loop]" : "[data-effort-blooms]"),
+  ).toBeTruthy();
+  await loop!.ready;
+  const fastSpeed = loop!.playbackRate;
+  await userEvent.click(screen.getByRole("button", { name: "Fast", exact: true }));
+  expect(track()?.hasAttribute("data-speed")).toBe(false);
+  expect(track()?.querySelector("[data-effort-boost]")).toBeNull();
+  await loop!.ready;
+  expect(loop!.playbackRate).toBeLessThan(fastSpeed);
+  expect(track()?.getAttribute("data-level")).toBe(end);
 });
 
 it("shows tiers and programs a provider configured as its default", async () => {

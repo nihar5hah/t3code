@@ -35,6 +35,8 @@ export function StepSlider(props: {
   disabled?: boolean;
   showLabels?: boolean;
   toneAt?: (progress: number) => string;
+  trackArt?: ReactNode;
+  thumbArt?: ReactNode;
   valueText?: (choice: StepChoice) => string;
   onChange: (id: string) => void;
   children?: (choice: StepChoice, previewing: boolean) => ReactNode;
@@ -73,7 +75,7 @@ export function StepSlider(props: {
       max={max * UNITS_PER_STEP}
       step={1}
       disabled={props.disabled ?? false}
-      thumbAlignment="edge"
+      thumbAlignment={props.trackArt ? "center" : "edge"}
       onValueChange={(next, details) => {
         if (details.reason === "keyboard") {
           if (next <= 0) pick(choices.findIndex((choice) => !choice.disabled));
@@ -104,14 +106,21 @@ export function StepSlider(props: {
           setHoverIndex(Math.min(Math.max(Math.round(ratio * max), 0), choices.length - 1));
         }}
         onPointerLeave={() => setHoverIndex(null)}
-        className="relative h-6.5 cursor-pointer touch-none rounded-xl bg-foreground/6 ring-1 ring-foreground/7 ring-inset has-focus-visible:ring-2 has-focus-visible:ring-foreground/25 inset-shadow-xs inset-shadow-black/35 select-none group-data-disabled/step:cursor-not-allowed"
+        className={cn(
+          "relative h-6.5 cursor-pointer touch-none rounded-xl bg-foreground/6 ring-1 ring-foreground/7 ring-inset has-focus-visible:ring-2 has-focus-visible:ring-foreground/25 inset-shadow-xs inset-shadow-black/35 select-none group-data-disabled/step:cursor-not-allowed",
+          props.trackArt && "px-(--edge)",
+        )}
       >
-        <div
-          className={cn(
-            "absolute inset-y-0 left-0 w-[calc(var(--edge)*2+(100%-var(--edge)*2)*var(--progress))] rounded-xl bg-linear-to-r from-(--tone)/6 to-(--tone)/28 inset-shadow-2xs inset-shadow-white/8 transition-[width] duration-200 ease-out group-data-dragging/step:transition-none",
-            unset && "opacity-0",
-          )}
-        />
+        {!unset && props.trackArt ? (
+          props.trackArt
+        ) : (
+          <div
+            className={cn(
+              "absolute inset-y-0 left-0 w-[calc(var(--edge)*2+(100%-var(--edge)*2)*var(--progress))] rounded-xl bg-linear-to-r from-(--tone)/6 to-(--tone)/28 inset-shadow-2xs inset-shadow-white/8 transition-[width] duration-200 ease-out group-data-dragging/step:transition-none",
+              unset && "opacity-0",
+            )}
+          />
+        )}
         {choices.map((choice, at) => {
           const StopIcon = choice.icon;
           return StopIcon ? (
@@ -126,7 +135,7 @@ export function StepSlider(props: {
               )}
               style={{ "--at": at / max } as CSSProperties}
             />
-          ) : (
+          ) : props.trackArt ? null : (
             <span
               key={choice.id}
               aria-hidden="true"
@@ -139,7 +148,7 @@ export function StepSlider(props: {
             />
           );
         })}
-        <Slider.Track className="mx-0.75 h-full">
+        <Slider.Track className={props.trackArt ? "h-full" : "mx-0.75 h-full"}>
           <Slider.Thumb
             getAriaLabel={() => props.label}
             getAriaValueText={(_, value) => {
@@ -148,13 +157,19 @@ export function StepSlider(props: {
               return props.valueText ? props.valueText(choice) : choice.label;
             }}
             className={cn(
-              "flex size-5 items-center justify-center rounded-lg bg-linear-to-b from-white to-zinc-25 shadow-md ring-1 ring-black/25 transition-[inset-inline-start,scale] duration-200 ease-out group-data-dragging/step:scale-106 group-data-dragging/step:transition-[scale]",
+              "flex size-5 items-center justify-center rounded-lg bg-linear-to-b from-white to-zinc-25 shadow-md ring-1 ring-black/25 transition-[inset-inline-start,scale] duration-200 ease-out",
+              props.trackArt
+                ? "size-6 rounded-full motion-reduce:transition-none focus-within:ring-2 focus-within:ring-inset focus-within:ring-ring"
+                : "group-data-dragging/step:scale-106 group-data-dragging/step:transition-[scale]",
+              props.trackArt && dragPosition !== null && "transition-none",
               unset && "opacity-0",
             )}
           >
             {ThumbIcon ? (
               <ThumbIcon aria-hidden="true" className="size-3 text-(--tone) brightness-75" />
-            ) : null}
+            ) : (
+              props.thumbArt
+            )}
           </Slider.Thumb>
         </Slider.Track>
       </Slider.Control>
