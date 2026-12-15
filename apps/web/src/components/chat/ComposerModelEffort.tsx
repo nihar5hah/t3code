@@ -12,7 +12,7 @@ import {
   getProviderOptionCurrentLabel,
   withImplicitFastModeDefault,
 } from "@t3tools/shared/model";
-import { msg, T, useGT, useMessages } from "gt-react";
+import { mSource, msg, T, useGT, useMessages } from "gt-react";
 import {
   BotIcon,
   BrainIcon,
@@ -30,7 +30,7 @@ import {
 import { type ReactNode, use, useLayoutEffect, useRef, useState } from "react";
 
 import { useComposerDraftStore } from "~/composerDraftStore";
-import { m, type MessageResolver } from "~/i18n/messages";
+import type { MessageResolver } from "~/i18n/messages";
 import type { ProviderInstanceEntry } from "~/providerInstances";
 import { getProviderModelCapabilities } from "~/providerModels";
 import { cn } from "~/lib/utils";
@@ -114,7 +114,7 @@ export function describeComposerEffort(
   traits: TraitsSelectionInput | null,
   effortDisplay: EffortDisplay,
   size: ComposerControlSize,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): { suffix: ReactNode; detail: string | null } {
   if (!traits) return { suffix: null, detail: null };
   const visibility = getTraitsSectionVisibility({ ...traits, resolve });
