@@ -1,7 +1,7 @@
-import type { ProviderInstanceId } from "@t3tools/contracts";
+import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { describe, expect, it } from "vite-plus/test";
 
-import { recentModelRanks, sortProviderModelItems } from "./modelOrdering";
+import { recentModelRanks, sortProviderModelItems } from "@t3tools/client-runtime/model-ordering";
 
 const codex = "codex" as ProviderInstanceId;
 const claude = "claude" as ProviderInstanceId;

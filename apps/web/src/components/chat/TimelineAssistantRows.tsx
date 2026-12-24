@@ -15,7 +15,7 @@ import { formatPercent } from "@t3tools/shared/usageFormat";
 import { parseThreadKey, threadKey } from "@t3tools/client-runtime/state/entities";
 import { useAtomValue } from "@effect/atom-react";
 import * as Arr from "effect/Array";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 import { canForkProjectedAssistantItem } from "@t3tools/client-runtime/state/thread-workflows";
 import {
   agentDelegateWorktrees,

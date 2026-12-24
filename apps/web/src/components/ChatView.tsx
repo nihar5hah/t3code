@@ -1272,7 +1272,7 @@ export default function ChatView(props: ChatViewProps) {
   const tokenStats = useTokenStats(
     activeThreadLiveTokenUsage,
     JSON.stringify([activeThreadKey, usageTurn?.providerThreadId, usageModel]),
-    finalStepFor(activeProviderThread?.driver, usageTurn, serverVisibleTurnItems),
+    finalStepFor(activeProviderThread?.driver, usageTurn, serverConversationRows),
     latestTurnTotals(keptTurns, activeProviderThread?.id),
   );
   const activeEnvironmentServerBrowser = useEnvironmentSupportsServerBrowser(
