@@ -76,7 +76,11 @@ import {
   shouldShowInstanceBadge,
   type ProviderInstanceEntry,
 } from "../../providerInstances";
-import { providerModelKey, recentModelRanks, sortProviderModelItems } from "@t3tools/client-runtime/model-ordering";
+import {
+  providerModelKey,
+  recentModelRanks,
+  sortProviderModelItems,
+} from "@t3tools/client-runtime/model-ordering";
 import { useQuietThreadShells } from "../../state/entities";
 import { useNowMinute } from "../../hooks/useNowMinute";
 import { hasRuntimeModelCatalog } from "../../providerModels";
