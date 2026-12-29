@@ -170,7 +170,7 @@ function EffortPicker() {
         instanceEntries={effortEntries}
         keybindings={[]}
         modelOptionsByInstance={new Map([[instanceId, effortModels]])}
-        triggerAriaLabel="Choose model"
+        settingLabel="Choose model"
         onInstanceModelChange={(_, selected) => {
           setModel(selected);
           setOptions(
